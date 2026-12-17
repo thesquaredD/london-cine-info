@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@readograph/core/site";
 // Generates a local sample from catalogue data, never reads accounts or sends email.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -27,7 +28,7 @@ if (process.argv.includes("--friends"))
   digest.shared = [...digest.cards, ...digest.also]
     .slice(0, 4)
     .map((entry) => ({ entry, usernames: ["alice", "sam", "maya"], friendCount: 500 }));
-const base = "https://london-cine.info";
+const base = process.env.SITE_URL ?? SITE_ORIGIN;
 const unsubscribe = `${base}/unsubscribe?token=sample-not-valid`;
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, digestHtml(digest, meta.venues, base, unsubscribe));

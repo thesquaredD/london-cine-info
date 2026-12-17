@@ -137,7 +137,7 @@ describe("committed fragments", () => {
     expect(errors).toEqual([]);
     for (const { href } of fragments.filter((fragment) => fragment.href)) {
       const path = href!.split("#")[0]!;
-      expect(readView(new URL(path, "https://london-cine.info")).path, href).toBe(path);
+      expect(readView(new URL(path, "https://readograph.com")).path, href).toBe(path);
     }
   });
 });

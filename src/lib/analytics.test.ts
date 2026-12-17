@@ -63,7 +63,7 @@ it("uses explicit events, labels tests, strips accidental properties and resets 
   expect(result?.properties).toMatchObject({
     environment: "test",
     path: "/new",
-    $current_url: "https://london-cine.info/new",
+    $current_url: "https://readograph.com/new",
   });
   expect(result?.properties).not.toHaveProperty("email");
   expect(
@@ -88,7 +88,7 @@ it("keeps automatic measurements and their original route while stripping URLs a
     uuid: "vitals-one",
     event: "$web_vitals",
     properties: {
-      $current_url: "https://london-cine.info/classics?token=private-token",
+      $current_url: "https://readograph.com/classics?token=private-token",
       $web_vitals_LCP_value: 1234,
       $web_vitals_INP_value: 80,
       $web_vitals_CLS_value: 0.02,
@@ -100,7 +100,7 @@ it("keeps automatic measurements and their original route while stripping URLs a
   });
   expect(result?.properties).toMatchObject({
     path: "/classics",
-    $current_url: "https://london-cine.info/classics",
+    $current_url: "https://readograph.com/classics",
     $web_vitals_LCP_value: 1234,
     $web_vitals_INP_value: 80,
     $web_vitals_CLS_value: 0.02,
@@ -114,7 +114,7 @@ it("keeps automatic measurements and their original route while stripping URLs a
     uuid: "leave-one",
     event: "$pageleave",
     properties: {
-      $current_url: "https://london-cine.info/new?token=private-token",
+      $current_url: "https://readograph.com/new?token=private-token",
       $prev_pageview_pathname: "/private/secret",
       $prev_pageview_id: "page-one",
       $prev_pageview_duration: 12,

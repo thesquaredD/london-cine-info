@@ -115,6 +115,9 @@ it("puts all-sold-out films and overflow in the compact list with eight cards", 
   expect(result.count).toBe(11);
   const html = digestHtml(result, venues, "https://example.com", "https://example.com/unsubscribe");
   expect(html).toContain('href="https://example.com/account#emails"');
+  expect(html).toContain('src="https://example.com/email-wordmark.png"');
+  expect(html).toContain("Readograph — London cinema listings");
+  expect(html).not.toContain("LONDON CINÉ INFO");
   expect(
     digestText(result, venues, "https://example.com", "https://example.com/unsubscribe"),
   ).toContain("Change the day: https://example.com/account#emails");

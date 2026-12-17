@@ -1,6 +1,26 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { sendEmail } from "./email";
+import { sendEmail, signInEmail, signInEmailHtml } from "./email";
 afterEach(() => vi.unstubAllGlobals());
+it("gives sign-in the same Readograph identity, working link, code and plain-text fallback", () => {
+  const link = "https://readograph.com/auth/verify?token=example&next=watchlist";
+  const html = signInEmailHtml(link, "123456");
+  expect(html).toContain("Readograph — London cinema listings");
+  expect(html).toContain(
+    'href="https://readograph.com/auth/verify?token=example&amp;next=watchlist"',
+  );
+  expect(html).toContain("123 456");
+  expect(html).toContain("15 minutes");
+  expect(html).toContain("https://readograph.com/email-wordmark.png");
+  expect(signInEmail(link, "123456")).toContain(link);
+  expect(signInEmail(link, "123456")).toContain("123 456");
+});
+
+it("escapes HTML sign-in content and never puts an unsafe protocol in a link", () => {
+  const html = signInEmailHtml("javascript:alert(1)", "<img onerror=bad>");
+  expect(html).not.toContain("javascript:");
+  expect(html).not.toContain("<img onerror");
+  expect(html).toContain("&lt;im");
+});
 it("sends HTML and plain text with delivery headers", async () => {
   const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
   vi.stubGlobal("fetch", fetch);
@@ -36,17 +56,15 @@ it("keeps text-only sign-in emails compatible and rejects delivery failure", asy
 it("reports a safe 409 category without including provider details", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            name: "invalid_idempotent_request",
-            message: "private provider details",
-          }),
-          { status: 409 },
-        ),
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          name: "invalid_idempotent_request",
+          message: "private provider details",
+        }),
+        { status: 409 },
       ),
+    ),
   );
   await expect(sendEmail("key", "from", "to", "subject", "text", "id")).rejects.toMatchObject({
     status: 409,

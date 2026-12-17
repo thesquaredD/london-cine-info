@@ -1,29 +1,34 @@
-# Weekly digest sample
+# Readograph email previews
 
-Rendered at 600px and 390px in Chromium using the live catalogue from 4 October
-2026, at 14:29 London time. This is an arbitrary sample of catalogue films,
-not an account's watchlist. No accounts are queried and no email is sent.
-The unsubscribe token in generated samples is deliberately invalid.
+The digest retains the chosen direction B: eight film cards, compact overflow/sold-out
+entries, and the optional friends section. Its masthead uses the same approved letter-board
+image as the phone app; walnut, ivory, curtain red and brass come from Picturehouse tokens.
+Email body text is 16px with a 14px floor. Inline styles and Arial fallbacks work without
+loading web fonts. Images have alternatives, and the full plain-text version remains.
 
-The chosen direction B uses one card per film, eight cards maximum, followed by
-compact entries for sold-out films and overflow. Chain venues collapse into a
-summary; only consecutive screening dates receive the “Daily” label. Routine
-standard/2D formats are omitted from badges. The window ends on the London date
-ten days ahead, including that date; past screenings today are excluded.
+The sign-in message uses the same header and colours, with a website link, six-digit phone
+code and the existing 15-minute expiry. Styling does not change token or delivery behaviour.
+Stored pending digest payloads remain unchanged when retried; the old sender must stay
+verified until old deliveries have cleared.
 
-Generate your own HTML and text sample after building catalogue data:
+Generate samples after building catalogue data (fixture data is sufficient):
 
 ```sh
-npx tsx scripts/preview-digest.ts .cache/digest-sample.html 2026-10-04T13:29:00Z
+npx tsx scripts/preview-digest.ts .cache/digest-sample.html 2026-10-04T13:29:00Z --friends
 ```
 
-Email-client delivery/rendering still needs manual verification. These screenshots
-verify the template's local layout only.
+The preview uses arbitrary public catalogue films, never account watchlists. It does not
+query accounts or send email. Its unsubscribe token is deliberately invalid. `SITE_URL`
+can point the preview's links/assets to a local server; production defaults come from
+`@readograph/core/site`.
 
-## Desktop — 600px
+Chromium layout checks at 600px and 390px verify overflow, image loading, text size and
+links with normal and long titles, friends, sold-out entries and sign-in. Actual Gmail,
+Outlook and Apple Mail delivery/rendering still need a controlled inbox check; browser
+screenshots are not a substitute.
 
-![Digest at 600px](digest-preview-600.png)
+The October screenshots below record the previous template:
 
-## Mobile — 390px
+![Previous digest at 600px](digest-preview-600.png)
 
-![Digest at 390px](digest-preview-390.png)
+![Previous digest at 390px](digest-preview-390.png)

@@ -183,7 +183,7 @@ describe("link previews", () => {
 
   it("defaults the canonical origin to the production site", () => {
     expect(filmPage(html, { id: "x", ti: "X", ye: null, po: null } as Film)).toContain(
-      'href="https://london-cine.info/film/x/x/"',
+      'href="https://readograph.com/film/x/x/"',
     );
   });
 

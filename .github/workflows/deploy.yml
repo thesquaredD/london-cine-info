@@ -58,7 +58,7 @@ jobs:
         env:
           DEPLOYMENT_ID: ${{ steps.pages.outputs.id }}
           DEPLOYMENT_URL: ${{ steps.pages.outputs.url }}
-          VERIFY_URLS: ${{ steps.pages.outputs.url }} https://london-cine.info
+          VERIFY_URLS: ${{ steps.pages.outputs.url }} https://readograph.com https://london-cine.info
         run: npm run deployment:verify
       - name: Keep the deployment receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

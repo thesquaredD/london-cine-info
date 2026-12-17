@@ -34,7 +34,7 @@ ruleset on `main` makes that check required — a workflow alone does not block 
 
 `.github/workflows/deploy.yml` builds the app and `changelog.json` from the same commit and
 uploads both in one Pages deployment, so a note can never be live ahead of its code. Then
-`npm run deployment:verify` polls the new deployment URL and `https://london-cine.info` until
+`npm run deployment:verify` polls the new deployment URL and `https://readograph.com` until
 `/version.json` and `/changelog.json` match the revision and content hash just built (up to
 two minutes each). On success it writes `deployment-receipt.json` (SHA, Pages deployment ID and
 URL, entry IDs, run link), kept as a workflow artifact for 90 days.
@@ -58,7 +58,7 @@ Listing/data corrections fixed by a data refresh have no fragment; note the data
 
 1. Cloudflare dashboard → Pages → london-cine-info → Deployments → roll back to the previous
    production deployment. App and changelog roll back together.
-2. Confirm `https://london-cine.info/version.json` shows the earlier SHA.
+2. Confirm `https://readograph.com/version.json` shows the earlier SHA.
 3. On issues released by the rolled-back deployment: remove `released`, comment
    `Rolled back <date>: <reason>`, and reopen the canonical issue if the problem is live again.
    Keep the earlier release comments.

@@ -1,6 +1,6 @@
 # Readograph
 
-A static London cinema listings site powered by Clusterflick, using Vite,
+London cinema listings at [readograph.com](https://readograph.com), powered by Clusterflick, using Vite,
 TypeScript and Preact. [PLAN.md](PLAN.md) records the implementation and source limits.
 
 Requires Node 24 or later.

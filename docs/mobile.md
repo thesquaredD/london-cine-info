@@ -21,7 +21,7 @@ The physical-phone checks under “Device checks” remain open, including all i
 
 Next is PR 6's real sign-in, profile, Letterboxd watchlist, My cinemas, saved screenings,
 preferences and Friends integration in the approved navigation. Then PR 7 prepares builds
-and store release. `readograph.com` is purchased; its domain/sender migration still precedes
+and store release. `readograph.com` is purchased; its domain migration still precedes
 changing `SITE_ORIGIN` and submitting to stores.
 
 ## Setup

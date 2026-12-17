@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@readograph/core/site";
 import type { Env } from "./types";
 import { parseWatchlist, WatchlistError } from "../scripts/lib/watchlist";
 import { normalizeUsername, validLetterboxdUsername } from "@readograph/core/friends";
@@ -53,8 +54,7 @@ export async function publicWatchlistApi(
       `https://letterboxd.com/${username}/watchlist/${Number(page) > 1 ? `page/${page}/` : ""}`,
       {
         headers: {
-          "User-Agent":
-            "London-Cine-Info/2.0 (+https://london-cine.info/about; public watchlist comparison)",
+          "User-Agent": `Readograph/2.0 (+${SITE_ORIGIN}/about; public watchlist comparison)`,
         },
         redirect: "error",
         signal: AbortSignal.timeout(15000),

@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@readograph/core/site";
 import { Notice } from "./notice";
 import { useEffect, useState } from "preact/hooks";
 import type { ChangelogBundle, ChangelogEntry } from "@readograph/core/changelog";
@@ -53,7 +54,7 @@ export function ChangelogPage({ onNavigate }: { onNavigate: (path: string) => vo
       <p class="prose-lede">
         Improvements and fixes to Readograph, newest first. Screening updates are not listed.
       </p>
-      {location.hostname !== "london-cine.info" && (
+      {location.hostname !== SITE_HOST && (
         <p class="changelog-preview">Preview · these notes are not necessarily live.</p>
       )}
       {failed ? (

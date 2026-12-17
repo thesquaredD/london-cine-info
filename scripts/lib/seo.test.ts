@@ -134,7 +134,7 @@ it("marks account and unknown pages noindex without publishing their query param
     expect($("#seo-data")).toHaveLength(0);
     expect(meta.url).not.toContain("secret");
   }
-  expect(pageMetadata("/welcome").url).toBe("https://london-cine.info/");
+  expect(pageMetadata("/welcome").url).toBe("https://readograph.com/");
 });
 
 it("escapes imported content in HTML and JSON-LD and uses factual film fields only", () => {

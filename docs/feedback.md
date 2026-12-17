@@ -26,7 +26,7 @@ screening-data version. Users see all of it in “Sent with it” (under “What
 
 - Sends only on **Send**. Typing, closing or navigating sends nothing. The draft stays in
   memory for the visit (never storage) and is cleared after a confirmed send.
-- `sendFeedback` POSTs to `https://works.london-cine.info/i/v0/e/` (our PostHog proxy) and shows
+- `sendFeedback` POSTs to `https://works.readograph.com/i/v0/e/` (our PostHog proxy) and shows
   “Received” only on a 2xx response. Failures keep the text, offer **Email feedback** / **Copy
   feedback**, and a retry reuses the same `$survey_submission_id` as the event UUID so PostHog
   can de-duplicate. Exactly-once delivery is not promised.
