@@ -112,13 +112,13 @@ describe("paths", () => {
   });
 
   it("resolves manifest paths against the site origin only", () => {
-    expect(resolveDataUrl("https://london-cine.info", manifest.films)).toBe(
-      "https://london-cine.info/data/films.0123456789abcdef.json",
+    expect(resolveDataUrl("https://readograph.com", manifest.films)).toBe(
+      "https://readograph.com/data/films.0123456789abcdef.json",
     );
-    expect(resolveDataUrl("https://london-cine.info/", showtimesPath(manifest, "a"))).toBe(
-      "https://london-cine.info/data/showtimes.0123456789abcdef/a.json",
+    expect(resolveDataUrl("https://readograph.com/", showtimesPath(manifest, "a"))).toBe(
+      "https://readograph.com/data/showtimes.0123456789abcdef/a.json",
     );
     for (const path of ["https://example.com/x.json", "//example.com/x.json", "/\\example.com"])
-      rejection(() => resolveDataUrl("https://london-cine.info", path));
+      rejection(() => resolveDataUrl("https://readograph.com", path));
   });
 });

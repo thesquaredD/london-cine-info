@@ -174,7 +174,7 @@ Failures are counted with safe provider categories and do not block the rest of
 the batch; the Actions run still fails so delivery errors remain visible.
 
 Digests include inline-styled HTML plus a plain-text alternative; sign-in emails
-remain plain text. Generate a sample without reading accounts or sending email:
+also include HTML and a plain-text alternative, with the website link and phone code. Generate a sample without reading accounts or sending email:
 `npx tsx scripts/preview-digest.ts .cache/digest-sample.html [ISO-date]`.
 The sample uses a small selection from the currently built catalogue.
 The remaining v1 visual polish stays

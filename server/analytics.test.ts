@@ -14,12 +14,10 @@ it("does not send server events from previews or when disabled", async () => {
   expect(requestAnalyticsEnabled(new Request("https://preview.pages.dev/api/me"), "true")).toBe(
     false,
   );
-  expect(requestAnalyticsEnabled(new Request("https://london-cine.info/api/me"), "false")).toBe(
+  expect(requestAnalyticsEnabled(new Request("https://readograph.com/api/me"), "false")).toBe(
     false,
   );
-  expect(requestAnalyticsEnabled(new Request("https://london-cine.info/api/me"), "true")).toBe(
-    true,
-  );
+  expect(requestAnalyticsEnabled(new Request("https://readograph.com/api/me"), "true")).toBe(true);
 });
 it("sends only safe properties and isolates timeout/provider failures", async () => {
   const fetcher = vi.fn().mockResolvedValue(new Response("{}"));
@@ -41,7 +39,7 @@ it("sends only safe properties and isolates timeout/provider failures", async ()
   await expect(sendAnalytics(true, "account:opaque", "signup_completed")).resolves.toBeUndefined();
 });
 it("treats client context as bounded telemetry and never as authentication", () => {
-  const request = new Request("https://london-cine.info/api/me", {
+  const request = new Request("https://readograph.com/api/me", {
     headers: {
       "X-Analytics-Id": "visitor-12345678",
       "X-Analytics-Context": JSON.stringify({

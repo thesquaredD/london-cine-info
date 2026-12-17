@@ -26,7 +26,7 @@ import {
   sessionCookie,
   SESSION_SECONDS,
 } from "../../server/security";
-import { sendEmail, signInEmail } from "../../server/email";
+import { sendEmail, signInEmail, signInEmailHtml } from "../../server/email";
 import {
   IMPORT_TIMEOUT,
   safeImportError,
@@ -146,7 +146,7 @@ async function dispatch(env: Env, user: User) {
         Authorization: `Bearer ${env.GITHUB_DISPATCH_TOKEN}`,
         Accept: "application/vnd.github+json",
         "Content-Type": "application/json",
-        "User-Agent": "London-Cine-Info",
+        "User-Agent": "Readograph",
       },
       body: JSON.stringify({ ref: "main", inputs: { user_id: user.id, force: "true" } }),
       signal: AbortSignal.timeout(15000),
@@ -240,6 +240,8 @@ const handleRequest: PagesFunction<Env> = async ({ request, env, waitUntil }) =>
             "Sign in to Readograph",
             signInEmail(link, code),
             tokenHash,
+            undefined,
+            signInEmailHtml(link, code),
           );
       } catch {
         await env.DB.prepare("DELETE FROM auth_tokens WHERE hash=?").bind(tokenHash).run();

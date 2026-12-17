@@ -161,7 +161,7 @@ test("sends real Web Vitals and page-leave measurements through the proxy", asyn
     .toBe(true);
   const vitals = events.find((event) => event.event === "$web_vitals")!;
   expect(vitals.properties.$web_vitals_FCP_value).toEqual(expect.any(Number));
-  expect(vitals.properties.$current_url).toBe("https://london-cine.info/");
+  expect(vitals.properties.$current_url).toBe("https://readograph.com/");
   const view = events.find((event) => event.event === "$pageview")!;
   // Exercise the SDK's browser lifecycle handler while keeping the document alive
   // long enough for Playwright to intercept and acknowledge its unload beacon.
@@ -211,7 +211,7 @@ test("account_opened tracks the page on direct load, sidebar navigation and hist
     expect(view.properties).toMatchObject({
       path: "/account",
       $pathname: "/account",
-      $current_url: "https://london-cine.info/account",
+      $current_url: "https://readograph.com/account",
     });
   expect(
     events.filter((event) => event.event === "$pageview").map((event) => event.properties.path),
@@ -230,7 +230,7 @@ test("Friends page navigation records its path without sending usernames or sect
   expect(view.properties).toMatchObject({
     path: "/friends",
     $pathname: "/friends",
-    $current_url: "https://london-cine.info/friends",
+    $current_url: "https://readograph.com/friends",
   });
   await page.getByLabel("Your Letterboxd username", { exact: true }).fill("private_watchlist");
   await page
@@ -257,7 +257,7 @@ test("Settings records its page path and preview changes emit no film-open event
   expect(events.find((event) => event.event === "$pageview")!.properties).toMatchObject({
     path: "/settings",
     $pathname: "/settings",
-    $current_url: "https://london-cine.info/settings",
+    $current_url: "https://readograph.com/settings",
   });
   await settings.getByLabel("Film titles").selectOption("original");
   await settings.getByRole("button", { name: "Move IMDb rating up" }).click();

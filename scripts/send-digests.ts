@@ -1,3 +1,4 @@
+import { SITE_ORIGIN, EMAIL_FROM } from "@readograph/core/site";
 import { friendMatchesSql } from "../server/friend-queries";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -103,7 +104,7 @@ for (const user of users!) {
       }
     }
     if (!digest.count && !digest.shared?.length) continue;
-    const base = process.env.SITE_URL ?? "https://london-cine.info";
+    const base = process.env.SITE_URL ?? SITE_ORIGIN;
     const unsubscribe = `${base}/unsubscribe?token=${user.unsubscribe_token}`;
     const [queued] = await d1<Delivery>([
       queueDigestQuery(
@@ -113,7 +114,7 @@ for (const user of users!) {
         day,
         randomUUID(),
         {
-          from: process.env.RESEND_FROM ?? "Readograph <hello@mail.london-cine.info>",
+          from: process.env.RESEND_FROM ?? EMAIL_FROM,
           to: [user.email],
           subject: digestSubject(digest),
           text: digestText(digest, meta.venues, base, unsubscribe),

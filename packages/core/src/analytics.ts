@@ -1,8 +1,8 @@
-import { SITE_HOST } from "./site";
+import { SITE_HOST, LEGACY_SITE_HOST } from "./site";
 
 // This is a public ingestion token, not a personal/admin API key.
 export const POSTHOG_TOKEN = "phc_CzvNQdZeADVcaVpa2uH5svsvUPbNbFrwHUsHaTmjPZH3";
-export const POSTHOG_HOST = "https://works.london-cine.info";
+export const POSTHOG_HOST = `https://works.${LEGACY_SITE_HOST}`;
 export { SITE_HOST };
 export const ANALYTICS_VERSION = 1;
 

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import type { ChangelogBundle, VersionManifest } from "@readograph/core/changelog";
 import { parseManifest } from "@readograph/core/catalogue-loader";
+import { LEGACY_SITE_HOST, SITE_ORIGIN } from "@readograph/core/site";
 
 // Confirms a Pages deployment serves the revision and notes built in this run, then writes a
 // receipt. A failure here does not mean the upload failed: the site may already be live.
@@ -122,5 +123,26 @@ const receipt = {
     ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
     : null,
 };
+// Old email links and shared filters must keep their exact path/query at the new origin.
+// HEAD requests inspect the redirect without redeeming any sign-in/unsubscribe token.
+if (targets.includes(SITE_ORIGIN)) {
+  for (const path of [
+    "/",
+    "/watchlist?day=today&venue=cutover-probe",
+    "/auth/verify?token=cutover-probe",
+    "/unsubscribe?token=cutover-probe",
+    "/catalogue.json",
+  ]) {
+    const response = await fetch(`https://${LEGACY_SITE_HOST}${path}`, {
+      method: "HEAD",
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.status !== 301 || response.headers.get("Location") !== `${SITE_ORIGIN}${path}`)
+      throw new Error(
+        `Legacy redirect check failed for ${path.split("?")[0]}. The deployment may already be live; do not mark it verified.`,
+      );
+  }
+}
 await writeFile("deployment-receipt.json", `${JSON.stringify(receipt, null, 2)}\n`);
 console.log(JSON.stringify(receipt, null, 2));

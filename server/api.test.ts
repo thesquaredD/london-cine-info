@@ -869,10 +869,10 @@ it("tracks verified signups once, links request context, and never sends account
   });
   const call = (path: string, body: unknown) =>
     onRequest({
-      request: new Request(`https://london-cine.info${path}`, {
+      request: new Request(`https://readograph.com${path}`, {
         method: "POST",
         headers: {
-          Origin: "https://london-cine.info",
+          Origin: "https://readograph.com",
           "X-Analytics-Id": visitor,
           "X-Analytics-Enabled": "1",
           "X-Analytics-Context": JSON.stringify({ source: "organic_search", email }),
@@ -881,7 +881,7 @@ it("tracks verified signups once, links request context, and never sends account
       }),
       env: {
         ...env,
-        SITE_URL: "https://london-cine.info",
+        SITE_URL: "https://readograph.com",
         POSTHOG_ENABLED: "true",
         RESEND_API_KEY: "synthetic",
       },
@@ -932,9 +932,9 @@ it("counts successful social transitions once without sending friend identities"
   });
   const call = (method: string, body: unknown, cookie: string) =>
     onRequest({
-      request: new Request("https://london-cine.info/api/friends", {
+      request: new Request("https://readograph.com/api/friends", {
         method,
-        headers: { Origin: "https://london-cine.info", Cookie: cookie },
+        headers: { Origin: "https://readograph.com", Cookie: cookie },
         body: JSON.stringify(body),
       }),
       env: { ...env, POSTHOG_ENABLED: "true" },

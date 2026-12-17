@@ -16,7 +16,7 @@ id = "0021da90682b42eb90751ef2d5e56a0c"
 
 [vars]
 POSTHOG_ENABLED = "true"
-SITE_URL = "https://london-cine.info"
+SITE_URL = "https://readograph.com"
 RESEND_FROM = "Readograph <hello@mail.london-cine.info>"
 
 [env.preview.vars]

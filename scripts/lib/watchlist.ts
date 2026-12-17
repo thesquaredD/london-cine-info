@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@readograph/core/site";
 import type { ImportErrorCode } from "@readograph/core/account";
 export class WatchlistError extends Error {
   constructor(
@@ -82,8 +83,7 @@ export async function politeGet(url: string): Promise<string> {
   try {
     response = await fetch(url, {
       headers: {
-        "User-Agent":
-          "London-Cine-Info/2.0 (+https://london-cine.info/about; public watchlist sync)",
+        "User-Agent": `Readograph/2.0 (+${SITE_ORIGIN}/about; public watchlist sync)`,
       },
       redirect: "error",
       signal: AbortSignal.timeout(20000),

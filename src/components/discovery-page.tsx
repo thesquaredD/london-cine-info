@@ -1,3 +1,4 @@
+import { SITE_ORIGIN } from "@readograph/core/site";
 import type { DataMeta, Film, FilmShowtimes } from "@readograph/core/data";
 import { PUBLIC_PAGES, pageMetadata } from "@readograph/core/seo";
 import { filmPath } from "@readograph/core/sharing";
@@ -49,7 +50,7 @@ export function DiscoveryPage({
 }) {
   const info = pageMetadata(path, film);
   const page = PUBLIC_PAGES.find((page) => page.path === path);
-  const state = readView(new URL(path, "https://london-cine.info"));
+  const state = readView(new URL(path, SITE_ORIGIN));
   const now = new Date(meta.generatedAt);
   const entries = path === "/radar" ? radarEntries(films, meta, now) : [];
   const selected =

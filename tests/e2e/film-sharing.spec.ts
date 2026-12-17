@@ -90,10 +90,10 @@ test("built film pages carry crawler-readable preview metadata", async ({ reques
   // Portrait posters: the small card, which does not crop them.
   expect(html).toContain('name="twitter:card" content="summary"');
   expect(html).toContain(
-    '<link rel="canonical" href="https://london-cine.info/film/classic-a/fixture-classic-a/" />',
+    '<link rel="canonical" href="https://readograph.com/film/classic-a/fixture-classic-a/" />',
   );
   expect(html).toContain(
-    'property="og:url" content="https://london-cine.info/film/classic-a/fixture-classic-a/"',
+    'property="og:url" content="https://readograph.com/film/classic-a/fixture-classic-a/"',
   );
   expect(html).toContain('property="og:image:alt" content="Fixture Classic A poster"');
   expect(html).toContain('<div id="app">');

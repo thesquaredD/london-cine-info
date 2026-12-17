@@ -6,14 +6,14 @@ test("static search endpoints serve XML, text and route-specific HTML", async ({
   const robots = await request.get("/robots.txt");
   expect(robots.ok()).toBeTruthy();
   expect(robots.headers()["content-type"]).toContain("text/plain");
-  expect(await robots.text()).toContain("Sitemap: https://london-cine.info/sitemap.xml");
+  expect(await robots.text()).toContain("Sitemap: https://readograph.com/sitemap.xml");
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.headers()["content-type"]).toContain("xml");
   expect(await sitemap.text()).toContain("/film/classic-a/fixture-classic-a/");
   const account = await (await request.get("/account")).text();
   expect(account).toContain('name="robots" content="noindex, follow"');
   const classics = await (await request.get("/classics")).text();
-  expect(classics).toContain('href="https://london-cine.info/classics"');
+  expect(classics).toContain('href="https://readograph.com/classics"');
   expect(classics).toContain('href="/film/classic-a/fixture-classic-a/"');
   const missing = await (await request.get("/film/404.html")).text();
   expect(missing).toContain('name="robots" content="noindex, follow"');
@@ -57,13 +57,13 @@ test("navigation replaces film metadata and keeps account pages out of search", 
   await expect(page.locator(".film-expanded")).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    "https://london-cine.info/film/classic-a/fixture-classic-a/",
+    "https://readograph.com/film/classic-a/fixture-classic-a/",
   );
   await expect(page.locator("#static-content")).toHaveCount(0);
   await page.getByRole("button", { name: "Fixture Classic A", exact: true }).click();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    "https://london-cine.info/",
+    "https://readograph.com/",
   );
   expect(await page.locator("#seo-data").textContent()).not.toContain('"@type":"Movie"');
   await page.goto("/account");
@@ -75,7 +75,7 @@ test("navigation replaces film metadata and keeps account pages out of search", 
   );
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     "href",
-    "https://london-cine.info/classics",
+    "https://readograph.com/classics",
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

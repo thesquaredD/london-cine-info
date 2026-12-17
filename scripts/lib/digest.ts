@@ -1,3 +1,9 @@
+import {
+  emailFrame,
+  emailTheme,
+  escapeEmail as escape,
+  safeEmailUrl as safeUrl,
+} from "../../server/email-template";
 import type { Film, FilmShowtimes, Showtime, Venue } from "@readograph/core/data";
 import { letterboxdSlug } from "@readograph/core/account";
 import { addDays, londonDate } from "@readograph/core/filters";
@@ -199,7 +205,11 @@ export function digestText(
   base: string,
   unsubscribe: string,
 ): string {
-  const parts = [digestSubject(digest), "Screenings in the next ten days:"];
+  const parts = [
+    "Readograph — London cinema listings",
+    digestSubject(digest),
+    "Screenings in the next ten days:",
+  ];
   if (digest.shared?.length)
     parts.push(
       "See something with friends",
@@ -238,65 +248,66 @@ ${filmUrl(entry, base)}`,
   );
   return parts.filter(Boolean).join("\n\n");
 }
-const escape = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!,
-  );
-const safeUrl = (value: string) => (/^https?:\/\//i.test(value) ? escape(value) : "");
+
+const c = emailTheme;
 const link = (label: string, url: string) =>
   safeUrl(url)
-    ? `<a href="${safeUrl(url)}" style="color:#172e59;text-decoration:none">${escape(label)}</a>`
+    ? `<a href="${safeUrl(url)}" style="color:${c.red};text-decoration:underline">${escape(label)}</a>`
     : escape(label);
 const chip = (label: string, soldOut = false) =>
-  `<span style="display:inline-block;border:1px solid ${soldOut ? "#9d342b" : "#cccccc"};border-radius:4px;padding:1px 4px;margin:2px;font-size:11px;color:${soldOut ? "#9d342b" : "#444444"}">${escape(label)}</span>`;
+  `<span style="display:inline-block;border:1px solid ${soldOut ? c.red : c.line};border-radius:4px;padding:1px 4px;margin:2px;font-size:14px;color:${soldOut ? c.red : c.line}">${escape(label)}</span>`;
 const poster = (film: Film, width: number) => {
   const url = film.po?.startsWith("https://image.tmdb.org/")
     ? film.po.replace(/\/w\d+\//, "/w342/")
     : null;
   return url
-    ? `<img src="${safeUrl(url)}" alt="" width="${width}" style="display:block;width:${width}px;max-width:${width}px;border-radius:4px" />`
+    ? `<img src="${safeUrl(url)}" alt="" width="${width}" style="display:block;width:${width}px;max-width:${width}px;height:auto;border-radius:4px" />`
     : "";
 };
+
 export function digestHtml(
   digest: Digest,
   venues: Venue[],
   base: string,
   unsubscribe: string,
 ): string {
+  const intro = `<tr><td style="padding:24px 20px"><h1 style="margin:0;font-size:24px;font-weight:500;line-height:1.3">${escape(digestSubject(digest))}</h1><p style="margin:12px 0 0;color:${c.muted}">Your next ten days at the cinema.</p></td></tr>`;
   const shared = digest.shared?.length
-    ? `<tr><td style="padding:0 16px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;background:#ffffff;border:1px solid #cccccc;border-top:3px solid #000000;border-radius:4px"><tr><td style="padding:16px 12px 12px"><div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#555555;margin-bottom:6px">Your shared watchlist</div><div style="font-size:18px;font-weight:500;line-height:1.3">See something with friends</div><p style="font-size:14px;line-height:1.5;color:#555555;margin:6px 0 0">${digest.shared.length === 1 ? "1 film on your watchlist is" : `${digest.shared.length} films on your watchlist are`} on friends’ lists too. Catch ${digest.shared.length === 1 ? "it" : "them"} in the next ten days.</p></td></tr><tr><td style="padding:0 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed">${digest.shared
+    ? `<tr><td style="padding:0 16px 20px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="${c.paper}" style="table-layout:fixed;color:${c.ink};border-radius:4px;border-top:3px solid ${c.brass}"><tr><td style="padding:16px 12px 12px"><div style="font-size:14px;letter-spacing:1px;text-transform:uppercase;color:${c.line};margin-bottom:6px">Your shared watchlist</div><h2 style="margin:0;font-size:20px;font-weight:500;line-height:1.3">See something with friends</h2><p style="font-size:16px;line-height:1.5;color:${c.line};margin:8px 0 0">${digest.shared.length === 1 ? "1 film on your watchlist is" : `${digest.shared.length} films on your watchlist are`} on friends’ lists too. Catch ${digest.shared.length === 1 ? "it" : "them"} in the next ten days.</p></td></tr><tr><td style="padding:0 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed">${digest.shared
         .slice(0, 6)
         .map(({ entry, usernames, friendCount }) => {
           const first = screeningLines(entry, venues)[0];
-          return `<tr><td width="48" valign="top" style="padding:12px 0;border-top:1px solid #cccccc">${poster(entry.film, 36)}</td><td valign="top" style="padding:12px 0;border-top:1px solid #cccccc;overflow-wrap:anywhere;word-wrap:break-word"><div style="font-size:16px;font-weight:500;line-height:1.4">${link(entry.film.ti, filmUrl(entry, base))}</div><div style="font-size:12px;line-height:1.5;color:#555555;margin-top:4px">On the watchlists of ${escape(usernames.map((u) => `@${u}`).join(", "))}${friendCount > usernames.length ? ` and ${friendCount - usernames.length} more friends` : ""}</div>${first ? `<div style="font-size:13px;line-height:1.6;color:#555555;margin-top:4px">${escape(first.label)}${first.soldOut ? ` ${chip("Sold out", true)}` : ""}</div>` : ""}</td></tr>`;
+          return `<tr><td width="48" valign="top" style="padding:12px 0;border-top:1px solid ${c.brass}">${poster(entry.film, 36)}</td><td valign="top" style="padding:12px 0;border-top:1px solid ${c.brass};overflow-wrap:anywhere;word-wrap:break-word"><div style="font-size:18px;font-weight:500;line-height:1.4">${link(entry.film.ti, filmUrl(entry, base))}</div><div style="font-size:14px;line-height:1.5;color:${c.line};margin-top:4px">On the watchlists of ${escape(usernames.map((u) => `@${u}`).join(", "))}${friendCount > usernames.length ? ` and ${friendCount - usernames.length} more friends` : ""}</div>${first ? `<div style="font-size:14px;line-height:1.6;color:${c.line};margin-top:4px">${escape(first.label)}${first.soldOut ? ` ${chip("Sold out", true)}` : ""}</div>` : ""}</td></tr>`;
         })
         .join(
           "",
-        )}</table></td></tr><tr><td style="padding:4px 12px 16px"><a href="${safeUrl(`${base}/watchlist?friends=1`)}" style="display:inline-block;background:#000000;color:#ffffff;border:1px solid #000000;border-radius:4px;padding:11px 14px;font-size:14px;line-height:20px;font-weight:500;text-decoration:none">View films in common &rarr;</a></td></tr></table></td></tr>`
+        )}</table></td></tr><tr><td style="padding:8px 12px 16px"><a href="${safeUrl(`${base}/watchlist?friends=1`)}" style="display:inline-block;background:${c.red};color:${c.paper};border-radius:4px;padding:12px 14px;font-size:16px;line-height:22px;text-decoration:none">View films in common &rarr;</a></td></tr></table></td></tr>`
     : "";
   const cards = digest.cards
     .map((entry) => {
       const lines = screeningLines(entry, venues).slice(0, 4);
       const remaining = entry.screenings.length - lines.reduce((sum, line) => sum + line.count, 0);
-      return `<tr><td style="padding:0 16px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:1px solid #cccccc;border-radius:4px"><tr><td width="72" valign="top" style="padding:12px 8px 12px 12px">${poster(entry.film, 60)}</td><td valign="top" style="padding:12px 12px 12px 0;overflow-wrap:anywhere"><div style="font-size:18px;font-weight:500">${link(entry.film.ti, filmUrl(entry, base))} ${flag(entry, digest.today) ? chip(flag(entry, digest.today)) : ""}</div><div style="font-size:12px;color:#555555;margin:4px 0 8px">${escape(info(entry.film))}</div>${lines
+      return `<tr><td style="padding:0 16px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="${c.paper}" style="table-layout:fixed;color:${c.ink};border-radius:4px"><tr><td width="72" valign="top" style="padding:16px 8px 16px 12px">${poster(entry.film, 60)}</td><td valign="top" style="padding:16px 12px 16px 0;overflow-wrap:anywhere;word-wrap:break-word"><h2 style="margin:0;font-size:20px;line-height:1.3;font-weight:500">${link(entry.film.ti, filmUrl(entry, base))} ${flag(entry, digest.today) ? chip(flag(entry, digest.today)) : ""}</h2><div style="font-size:14px;color:${c.line};margin:8px 0 12px">${escape(info(entry.film))}</div>${lines
         .map(
           (line) =>
-            `<div style="font-size:13px;line-height:1.6;margin-top:5px">${link(line.label, line.url)} ${displayFormats(
+            `<div style="font-size:16px;line-height:1.55;margin-top:8px">${link(line.label, line.url)} ${displayFormats(
               line.formats,
             )
               .map((format) => chip(format))
               .join(
                 "",
-              )} ${line.soldOut ? chip("Sold out", true) : ""}${line.notes ? `<div style="font-size:12px;color:#555555">${escape(line.notes)}</div>` : ""}</div>`,
+              )} ${line.soldOut ? chip("Sold out", true) : ""}${line.notes ? `<div style="font-size:14px;color:${c.line}">${escape(line.notes)}</div>` : ""}</div>`,
         )
         .join(
           "",
-        )}${remaining ? `<div style="font-size:12px;margin-top:8px">${link(`+${remaining} more screenings`, filmUrl(entry, base))}</div>` : ""}</td></tr></table></td></tr>`;
+        )}${remaining ? `<div style="font-size:14px;margin-top:12px">${link(`+${remaining} more screenings`, filmUrl(entry, base))}</div>` : ""}</td></tr></table></td></tr>`;
     })
     .join("");
   const also = digest.also.length
-    ? `<tr><td style="padding:8px 16px"><div style="font-size:16px;font-weight:500;margin-bottom:8px">Also in the next ten days</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0">${digest.also.map((entry) => `<tr><td width="36" valign="top" style="padding:6px 8px 6px 0">${poster(entry.film, 28)}</td><td style="padding:6px 0">${link(entry.film.ti, filmUrl(entry, base))} ${entry.screenings.every((row) => row.soldOut) ? chip("Sold out", true) : ""}<div style="font-size:12px;color:#555555">${escape(screeningLines({ ...entry, screenings: entry.screenings.slice(0, 1) }, venues)[0]!.label)}</div></td></tr>`).join("")}</table></td></tr>`
+    ? `<tr><td style="padding:12px 20px 24px"><h2 style="margin:0 0 12px;font-size:20px;font-weight:500">Also in the next ten days</h2><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed">${digest.also.map((entry) => `<tr><td width="36" valign="top" style="padding:8px 8px 8px 0">${poster(entry.film, 28)}</td><td style="padding:8px 0;overflow-wrap:anywhere"><a href="${safeUrl(filmUrl(entry, base))}" style="color:${c.fg}">${escape(entry.film.ti)}</a> ${entry.screenings.every((row) => row.soldOut) ? `<span style="color:${c.brass};font-size:14px">Sold out</span>` : ""}<div style="font-size:14px;color:${c.muted}">${escape(screeningLines({ ...entry, screenings: entry.screenings.slice(0, 1) }, venues)[0]!.label)}</div></td></tr>`).join("")}</table></td></tr>`
     : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(digestSubject(digest))}</title></head><body style="margin:0;background:#eaeaea;font:14px Arial,Helvetica,sans-serif;color:#222222"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;table-layout:fixed"><tr><td style="background:#000000;color:#ffffff;padding:20px 16px;font-size:22px;font-weight:500">LONDON CINÉ INFO</td></tr><tr><td style="padding:20px 16px"><div style="font-size:20px;font-weight:500">${escape(digestSubject(digest))}</div><p style="margin-bottom:0">Your next ten days at the cinema.</p></td></tr>${shared}${cards}${also}<tr><td style="padding:16px;font-size:12px;line-height:1.6;border-top:1px solid #cccccc">${laterText(digest) ? `<p>${escape(laterText(digest))}</p>` : ""}<p>Screening data from ${link("Clusterflick", "https://clusterflick.com")}. Availability can change; confirm with the cinema.</p>${link("Unsubscribe", unsubscribe)} · ${link("Change the day", `${base}/account#emails`)} · ${link("Privacy", `${base}/privacy`)}</td></tr></table></td></tr></table></body></html>`;
+  const footerLink = (label: string, url: string) =>
+    `<a href="${safeUrl(url)}" style="color:${c.brass}">${escape(label)}</a>`;
+  const footer = `${laterText(digest) ? `<p style="margin:0 0 12px">${escape(laterText(digest))}</p>` : ""}<p style="margin:0 0 12px">Screening data from ${footerLink("Clusterflick", "https://clusterflick.com")}. Availability can change; confirm with the cinema.</p>${footerLink("Unsubscribe", unsubscribe)} · ${footerLink("Change the day", `${base}/account#emails`)} · ${footerLink("Privacy", `${base}/privacy`)}`;
+  return emailFrame(digestSubject(digest), base, `${intro}${shared}${cards}${also}`, footer);
 }

@@ -14,6 +14,14 @@ email sender verification and `SITE_ORIGIN` change remain the cutover work. Keep
 origin until that migration is ready. Store submission no longer needs a domain choice;
 it still waits for the working domain and final support/privacy URLs.
 
+## Sender/proxy revision, 17 December 2026
+
+The website moves to `readograph.com`, while email keeps the existing verified
+`hello@mail.london-cine.info` sender for the domain migration. Readograph remains its
+display name; the templates and their links use the new brand/origin. The existing
+`works.london-cine.info` PostHog proxy is retained for this cutover. These revisions remove
+new Resend/proxy setup from the domain PR's prerequisites below. Keep the old zone active.
+
 ## Decision
 
 dio named three problems: the letters are too small, there is no app, and "London Ciné Info"
