@@ -8,6 +8,7 @@ import { FilterChips, FiltersButton } from "@/films/discovery-bar";
 import { SearchField } from "@/films/search-field";
 import { useView, useViewStore, type ViewScopeName } from "@/films/view-context";
 import { space } from "@/ui/tokens";
+import { useListRoute } from "@/navigation/list-route";
 
 /**
  * The search field with the icon-only Filters button beside it, and the active-filter chips
@@ -17,6 +18,7 @@ export function SearchAndFilters({ scope }: { scope: ViewScopeName }) {
   const { catalogue } = useCatalogue();
   const store = useViewStore();
   const state = useView();
+  const route = useListRoute();
   const chips = useMemo(
     () =>
       catalogue ? filterChips(state, catalogue.meta, directorLabel(state, catalogue.films)) : [],
@@ -30,7 +32,7 @@ export function SearchAndFilters({ scope }: { scope: ViewScopeName }) {
         <FiltersButton
           scope={scope}
           count={activeFilterCount(state)}
-          href={`/${scope}/filters` as Href}
+          href={`${route}/filters` as Href}
         />
       </View>
       <FilterChips

@@ -312,7 +312,14 @@ export function FiltersSheet({
       </SheetScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.m) }]}>
         <Pressable
-          onPress={() => store.update(clearFilters(state.path))}
+          onPress={() =>
+            store.update({
+              ...clearFilters(state.path),
+              eventType: state.eventType,
+              radarSection: state.radarSection,
+              filmGauge: state.filmGauge,
+            })
+          }
           accessibilityRole="button"
           style={({ pressed }) => [styles.reset, pressed && styles.pressed]}
         >

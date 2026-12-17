@@ -3,32 +3,52 @@ import type { ViewState } from "@readograph/core/catalogue";
 import { createViewStore, initialView, type ViewStore } from "./view-store";
 
 /**
- * One `ViewState` store per list tab (Films, Events, Radar), held in memory for the session.
- *
- * PR 4 had a single Films store. PR 5 adds Events and Radar, whose detail screens and Filters
- * sheets need their own tab's state, so the root holds all three and each tab's stack layout
- * picks its store with `ViewScope`. Everything inside that stack (the list, the pushed film
- * detail and the Filters sheet route) then reads and writes the same store through `useView`.
+ * A session store for Films and for each Discover category. List, detail and iOS Filters
+ * routes share a ViewScope; Android's modal receives that exact store as well. Revisiting a
+ * category restores its search and filters without affecting another category or Films.
  */
 export type ViewScopeName = "films" | "events" | "radar";
 
-const ViewStoresContext = createContext<Record<ViewScopeName, ViewStore> | null>(null);
+type GetStore = (key: string, initial: ViewState, fixed?: Partial<ViewState>) => ViewStore;
+const ViewStoresContext = createContext<GetStore | null>(null);
 const ViewScopeContext = createContext<ViewStore | null>(null);
 
 export function ViewStoresProvider({ children }: { children: ReactNode }) {
-  const [stores] = useState(() => ({
-    films: createViewStore(initialView("/")),
-    events: createViewStore(initialView("/events")),
-    radar: createViewStore(initialView("/radar")),
-  }));
-  return <ViewStoresContext.Provider value={stores}>{children}</ViewStoresContext.Provider>;
+  const [getStore] = useState<GetStore>(() => {
+    const stores = new Map<string, ViewStore>();
+    return (key: string, initial: ViewState, fixed?: Partial<ViewState>) => {
+      let store = stores.get(key);
+      if (!store) {
+        store = createViewStore(initial, fixed);
+        stores.set(key, store);
+      }
+      return store;
+    };
+  });
+  return <ViewStoresContext.Provider value={getStore}>{children}</ViewStoresContext.Provider>;
 }
 
 /** Wraps a tab's stack so its screens read that tab's store. */
-export function ViewScope({ name, children }: { name: ViewScopeName; children: ReactNode }) {
-  const stores = useContext(ViewStoresContext);
-  if (!stores) throw new Error("ViewScope must be used inside ViewStoresProvider.");
-  return <ViewScopeContext.Provider value={stores[name]}>{children}</ViewScopeContext.Provider>;
+export function ViewScope({
+  name,
+  storeKey = name,
+  initial,
+  fixed,
+  store,
+  children,
+}: {
+  name: ViewScopeName;
+  storeKey?: string;
+  initial?: ViewState;
+  fixed?: Partial<ViewState>;
+  store?: ViewStore;
+  children: ReactNode;
+}) {
+  const getStore = useContext(ViewStoresContext);
+  if (!getStore) throw new Error("ViewScope must be used inside ViewStoresProvider.");
+  const selected =
+    store ?? getStore(storeKey, initial ?? initialView(name === "films" ? "/" : `/${name}`), fixed);
+  return <ViewScopeContext.Provider value={selected}>{children}</ViewScopeContext.Provider>;
 }
 
 export function useViewStore(): ViewStore {

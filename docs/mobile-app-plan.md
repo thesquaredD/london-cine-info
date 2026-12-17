@@ -6,6 +6,31 @@ checked against `origin/main` at `0f7c144` (PR #66). Interview answers and the c
 approaches: see "Decision" and "Revision, 10 November 2026" below. No code was changed while
 writing this plan.
 
+## Revision, 17 December 2026
+
+The final public domain is **readograph.com**, which has been purchased. The domain choice
+is settled. The domain/sender migration in `docs/readograph-plan.md` still precedes changing
+`SITE_ORIGIN` and store submission; purchasing the domain alone does not move the service.
+
+The approved main phone destinations are **Films · Discover · Friends · Account**:
+
+- **Films** is the complete catalogue. Personal watchlists, cinema choices and friend
+  comparisons are filters here; there is no separate My films destination.
+- **Discover** has **Browse · Events · Radar** as peer sections directly below its title.
+  Browse contains New releases, Classics, Retrospectives and Release calendar. Events and
+  Radar each have their own category overview. Categories use covers from matching films;
+  results have search, an adjacent full Filters button, independent remembered state and a
+  reset that keeps the category. Films and Events results reuse the existing core grouping.
+- **Friends** is a separate main destination for friends, comparisons and requests. The
+  account implementation must connect these to real APIs; demonstration data is not shipped.
+- **Account** has **Profile · Calendar · Settings** sections. Calendar holds saved screenings;
+  it is distinct from Discover's Release calendar.
+
+Only the Films home shows the Readograph masthead. All other screens use their own title.
+This revision supersedes the five-tab layout, collection switcher and exclusion of Friends
+from PR 6 below. The navigation change does not itself implement authentication, account
+settings, watchlist integration, saved screenings or friendships; those remain PR 6 work.
+
 ## Revision, 10 November 2026
 
 dio's answers (second interview, 10 November 2026). These override anything below that
@@ -661,9 +686,8 @@ not change in PRs 2–7.
 
 - Settled on 10 November 2026: identifier `com.readograph.app`, app name "Readograph",
   package `@readograph/core`, fonts as in the revision above.
-- Which domain dio owns. Default: `readograph.com`, set in `SITE_ORIGIN` when the domain PR
-  merges. PR 7 cannot submit before this is answered.
-- Collection switcher as a chip row rather than a native title menu.
+- Domain settled on 17 December: `readograph.com`; PR 7 waits for its domain/sender migration.
+- Collection navigation settled on 17 December: category overviews inside Discover.
 - `expo-calendar` in v1 for Add to phone calendar; share of `.ics` only for export-all.
 - Minimum OS versions: the SDK 57 defaults.
 - Catalogue refresh interval in the foreground: 30 minutes.

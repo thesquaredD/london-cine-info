@@ -6,6 +6,14 @@ dio's account). Use the boards from "Masthead" downwards. The top row of boards 
 C) was drawn from the stylesheet instead of the running app and its baseline is wrong; see
 "Not decided" below. No code was changed while writing this plan.
 
+## Domain decision, 17 December 2026
+
+**readograph.com has been purchased and is the final public domain.** This resolves
+"Which domain" below. PR 2's Cloudflare attachment, DNS/HTTPS checks, permanent redirects,
+email sender verification and `SITE_ORIGIN` change remain the cutover work. Keep the current
+origin until that migration is ready. Store submission no longer needs a domain choice;
+it still waits for the working domain and final support/privacy URLs.
+
 ## Decision
 
 dio named three problems: the letters are too small, there is no app, and "London Ciné Info"
@@ -47,9 +55,8 @@ badge.
 
 Do not build these until dio answers. Each has a default so the rest is not blocked.
 
-1. **Which domain.** dio said a domain is already owned but did not say which. The agent
-   recommended `readograph.com` as the main address with any other ending redirecting to it.
-   This plan writes `readograph.com`; replace it everywhere if dio names another.
+1. **Which domain — resolved 17 December.** `readograph.com` is purchased and is the main
+   address. The old domain will redirect permanently after the cutover.
 2. **Listings rows.** dio picked "C, two-line rows" from boards whose baseline was wrong.
    The live desktop row is already 56px with the original title on a second line, and the
    live phone row is already 96px with a 20px title. Rows are **out of scope** here. An

@@ -1,8 +1,9 @@
+import { useListRoute } from "@/navigation/list-route";
+import { DiscoverySections } from "@/discovery/sections";
 import { memo, useMemo } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { formatDate } from "@readograph/core/catalogue";
-import { EVENT_TYPES } from "@readograph/core/data/event-rules";
 import { groupEvents } from "@readograph/core/event-view";
 import { DEFAULT_DISPLAY, displayTitle } from "@readograph/core/display";
 import type { DataMeta, EventOccurrence, Film } from "@readograph/core/data";
@@ -13,33 +14,27 @@ import { LinkPressable } from "@/ui/link-pressable";
 import { ResultsBar } from "@/films/discovery-bar";
 import { bookingLabel } from "@/films/present";
 import { useNow } from "@/films/use-now";
-import { useView, useViewStore } from "@/films/view-context";
+import { useView } from "@/films/view-context";
 import { eventResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
 import { openLink } from "@/ui/open-link";
-import { Segmented } from "@/ui/segmented";
 import { Text } from "@/ui/text";
-import { colors, maxFontSizeMultiplier, radius, space, touchTarget } from "@/ui/tokens";
+import { Poster } from "@/ui/poster";
+import { colors, radius, space, touchTarget } from "@/ui/tokens";
 
 type Item =
   | { type: "day"; key: string; date: string; count: number }
   | { type: "event"; key: string; event: EventOccurrence };
 
-const VIEWS = [
-  { value: "highlights", label: "Q&As, scores & talks" },
-  { value: "", label: "All experiences" },
-] as const;
-
 /**
- * The Events tab: special cinema experiences in London date order, grouped by day as on the
- * website, with its two views (Q&As, scores & talks, or all experiences) and the event types.
- * Each event books in the in-app browser; a listed film opens its detail in this tab's stack.
+ * An Events category: special cinema experiences in London date order, grouped by day as on
+ * the website. Its event type comes from the category store. Each event books in the in-app
+ * browser; film details stay inside the category's stack.
  */
 export default function EventsScreen() {
   const { catalogue, error, updateRequired, refreshing } = useCatalogue();
   const catalogueStore = useCatalogueStore();
-  const store = useViewStore();
   const state = useView();
   const now = useNow();
   const events = useMemo(
@@ -66,22 +61,9 @@ export default function EventsScreen() {
       </View>
     );
 
-  const eventType = state.eventType ?? "";
   const header = (
     <View>
       <SearchAndFilters scope="events" />
-      <Segmented
-        label="Events view"
-        options={VIEWS}
-        value={eventType === "highlights" || eventType === "" ? eventType : null}
-        onChange={(value) => store.update({ eventType: value, page: 1 })}
-      />
-      <Segmented
-        label="Event type"
-        options={EVENT_TYPES.map((type) => ({ value: type.id as string, label: type.label }))}
-        value={eventType}
-        onChange={(value) => store.update({ eventType: value === eventType ? "" : value, page: 1 })}
-      />
       {updateRequired ? (
         <Banner>New listings need the latest version of the app. Update it to see them.</Banner>
       ) : null}
@@ -97,6 +79,7 @@ export default function EventsScreen() {
 
   return (
     <View style={styles.screen}>
+      <DiscoverySections />
       <FlashList
         data={items}
         keyExtractor={(item) => item.key}
@@ -143,7 +126,7 @@ const EventRow = memo(function EventRow({
   film: Film | undefined;
   meta: DataMeta;
 }) {
-  const { fontScale } = useWindowDimensions();
+  const route = useListRoute();
   const venue = meta.venues.find((item) => item.id === event.venue);
   const venueName = venue?.name ?? event.venue;
   const title = film ? displayTitle(film, DEFAULT_DISPLAY.titleMode) : event.title;
@@ -153,14 +136,11 @@ const EventRow = memo(function EventRow({
   const label = bookingLabel(event);
   return (
     <View style={styles.event}>
-      <Text
-        size={6}
-        weight="medium"
-        style={[styles.time, { width: 72 * Math.min(fontScale, maxFontSizeMultiplier) }]}
-      >
-        {event.localTime}
-      </Text>
+      {film ? <Poster film={film} width={48} height={72} /> : null}
       <View style={styles.eventText}>
+        <Text size={4} tone="brass" weight="medium">
+          {event.localTime}
+        </Text>
         <Text size={4} weight="medium">
           {title}
           {occasions.length ? ` — ${occasions.join(" · ")}` : ""}
@@ -195,7 +175,7 @@ const EventRow = memo(function EventRow({
             </Text>
           </Pressable>
           {film ? (
-            <DetailLink href={detailHref("events", film)}>
+            <DetailLink href={detailHref(route, film)}>
               <LinkPressable
                 accessibilityRole="button"
                 accessibilityLabel={`Film details: ${title}`}
@@ -233,7 +213,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.rowLine,
   },
-  time: { width: 72 },
   eventText: { flex: 1, minWidth: 0, gap: space.xs },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: space.s, marginTop: space.s },
   action: {

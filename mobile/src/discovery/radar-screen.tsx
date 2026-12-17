@@ -1,3 +1,5 @@
+import { useListRoute } from "@/navigation/list-route";
+import { DiscoverySections } from "@/discovery/sections";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
@@ -28,11 +30,6 @@ import { Segmented } from "@/ui/segmented";
 import { Text } from "@/ui/text";
 import { colors, space, touchTarget } from "@/ui/tokens";
 
-const SECTIONS = [
-  { value: "limited", label: "Few screenings soon" },
-  { value: "film", label: "35mm & 70mm" },
-  { value: "imax", label: "IMAX" },
-] as const;
 const NOTES: Record<RadarSection, string> = {
   limited: "1–3 screenings listed in total, with a bookable screening in the next 7 days.",
   film: "Explicit 35mm / 70mm screenings.",
@@ -50,6 +47,7 @@ const RADAR_SORT: SortKey[] = ["opportunity", ...SORT_KEYS];
  * and IMAX, one section at a time, each film with the line that says why it is listed.
  */
 export default function RadarScreen() {
+  const route = useListRoute();
   const { catalogue, error, updateRequired, refreshing } = useCatalogue();
   const catalogueStore = useCatalogueStore();
   const store = useViewStore();
@@ -143,12 +141,6 @@ export default function RadarScreen() {
         </View>
       ) : null}
       <SearchAndFilters scope="radar" />
-      <Segmented
-        label="Radar sections"
-        options={SECTIONS}
-        value={section}
-        onChange={(value) => store.update({ radarSection: value, page: 1 })}
-      />
       {section === "film" ? (
         <Segmented
           label="Film format"
@@ -174,6 +166,7 @@ export default function RadarScreen() {
 
   return (
     <View style={styles.screen}>
+      <DiscoverySections />
       <FlashList
         data={films}
         keyExtractor={(film: Film) => film.id}
@@ -198,7 +191,7 @@ export default function RadarScreen() {
             note={notes.get(item.id)}
             next={nextScreening(item, catalogue.meta, { ...state, radarSection: section }, now)}
             rating={rowRating(item, state)}
-            href={detailHref("radar", item)}
+            href={detailHref(route, item)}
           />
         )}
       />

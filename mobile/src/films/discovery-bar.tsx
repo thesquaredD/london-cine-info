@@ -10,7 +10,7 @@ import {
 import { router, useFocusEffect, type Href } from "expo-router";
 import type { FilmView } from "@readograph/core/display";
 import { useAndroidFilters } from "@/filters/android-filters";
-import type { ViewScopeName } from "./view-context";
+import { useViewStore, type ViewScopeName } from "./view-context";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
@@ -37,6 +37,7 @@ export function FiltersButton({
   scope: ViewScopeName;
 }) {
   const androidFilters = useAndroidFilters();
+  const store = useViewStore();
   const ref = useRef<HostInstance>(null);
   const opened = useRef(false);
   useFocusEffect(
@@ -52,15 +53,19 @@ export function FiltersButton({
       ref={ref}
       onPress={() => {
         if (androidFilters) {
-          androidFilters.open(scope, () => {
-            if (ref.current) {
-              // Wait for the trigger in the activity, then move TalkBack to it.
-              ref.current.measure(() => {
-                if (ref.current)
-                  AccessibilityInfo.sendAccessibilityEvent(ref.current, "viewHoverEnter");
-              });
-            }
-          });
+          androidFilters.open(
+            scope,
+            () => {
+              if (ref.current) {
+                // Wait for the trigger in the activity, then move TalkBack to it.
+                ref.current.measure(() => {
+                  if (ref.current)
+                    AccessibilityInfo.sendAccessibilityEvent(ref.current, "viewHoverEnter");
+                });
+              }
+            },
+            store,
+          );
         } else {
           opened.current = true;
           router.push(href);

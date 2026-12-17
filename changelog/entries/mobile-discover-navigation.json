@@ -1,0 +1,8 @@
+{
+  "id": "mobile-discover-navigation",
+  "type": "improved",
+  "title": "Discover collections in the phone app",
+  "body": "Browse new releases, classics, retrospectives, events and special formats in Discover. Each category keeps its own search and filters, with Friends and Account available as separate destinations.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

@@ -12,15 +12,6 @@ import { SITE_ORIGIN } from "@readograph/core/site";
  * of PR 5 writes to the same store, so the list behind it updates while the sheet is open.
  */
 
-/** The collections the Films screen switches between, in the website's order. */
-export const COLLECTIONS = [
-  { path: "/", name: "All movies" },
-  { path: "/new", name: "New releases" },
-  { path: "/classics", name: "Classics" },
-  { path: "/retrospectives", name: "Retrospectives" },
-  { path: "/calendar", name: "Release calendar" },
-] as const;
-
 /** The sort choices offered on the Films screen, as the website's phone sort menu offers them. */
 export const SORT_KEYS: SortKey[] = [
   "lb",
@@ -58,11 +49,14 @@ export function impliedChanges(state: ViewState, changes: Partial<ViewState>): P
 
 export type ViewStore = ReturnType<typeof createViewStore>;
 
-export function createViewStore(initial: ViewState = initialView()) {
-  let state = initial;
+export function createViewStore(
+  initial: ViewState = initialView(),
+  fixed: Partial<ViewState> = {},
+) {
+  let state = { ...initial, ...fixed };
   const listeners = new Set<() => void>();
   const set = (next: ViewState) => {
-    state = next;
+    state = { ...next, ...fixed };
     for (const listener of listeners) listener();
   };
   return {
