@@ -1,7 +1,7 @@
 import type { AndroidSymbol, SFSymbol } from "expo-symbols";
 
 /**
- * The five tabs, shared by the native tabs and the JavaScript fallback so the two cannot
+ * The four tabs, shared by the native tabs and the JavaScript fallback so the two cannot
  * drift. `name` is the route folder under `app/(tabs)/`.
  *
  * The switch: `USE_NATIVE_TABS`. Native tabs (`expo-router/native-tabs`) are stable since
@@ -14,8 +14,7 @@ export type TabDefinition = { name: string; label: string; sf: SFSymbol; md: And
 
 export const TABS: readonly TabDefinition[] = [
   { name: "films", label: "Films", sf: "film", md: "movie" },
-  { name: "events", label: "Events", sf: "ticket", md: "confirmation_number" },
-  { name: "radar", label: "Radar", sf: "scope", md: "radar" },
-  { name: "mine", label: "My films", sf: "bookmark", md: "bookmark" },
+  { name: "discover", label: "Discover", sf: "safari", md: "explore" },
+  { name: "friends", label: "Friends", sf: "person.2", md: "group" },
   { name: "account", label: "Account", sf: "person.crop.circle", md: "account_circle" },
 ];

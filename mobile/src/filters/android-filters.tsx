@@ -22,12 +22,15 @@ import {
 } from "@gorhom/bottom-sheet";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import { ViewScope, type ViewScopeName } from "@/films/view-context";
+import type { ViewStore } from "@/films/view-store";
 import { SheetComponentsContext } from "@/ui/sheet-components";
 import { colors } from "@/ui/tokens";
 import { FiltersSheet } from "./filters-sheet";
 
-type Presenter = { open: (scope: ViewScopeName, restoreFocus?: () => void) => void };
-type Opening = { id: number; scope: ViewScopeName; restoreFocus?: () => void };
+type Presenter = {
+  open: (scope: ViewScopeName, restoreFocus?: () => void, store?: ViewStore) => void;
+};
+type Opening = { id: number; scope: ViewScopeName; restoreFocus?: () => void; store?: ViewStore };
 const AndroidFiltersContext = createContext<Presenter | null>(null);
 const SNAP_POINTS = ["92%"];
 
@@ -45,8 +48,8 @@ function AndroidModalHost({ children }: { children: ReactNode }) {
   const active = useRef<Opening | null>(null);
   const restoreFocus = useRef<(() => void) | undefined>(undefined);
   const [opening, setOpening] = useState<Opening | null>(null);
-  const open = useCallback<Presenter["open"]>((scope, onClosed) => {
-    const request = { id: ++nextId.current, scope, restoreFocus: onClosed };
+  const open = useCallback<Presenter["open"]>((scope, onClosed, store) => {
+    const request = { id: ++nextId.current, scope, restoreFocus: onClosed, store };
     active.current = request;
     setOpening(request);
   }, []);
@@ -196,7 +199,7 @@ function AndroidSheetContents({
       onChange={changed}
       onDismiss={finish}
     >
-      <ViewScope name={opening.scope}>
+      <ViewScope name={opening.scope} store={opening.store}>
         <SheetComponentsContext.Provider value={true}>
           <FiltersSheet
             kind={opening.scope}

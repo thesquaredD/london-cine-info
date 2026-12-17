@@ -3,11 +3,10 @@ import { Platform } from "react-native";
 import { Link, type Href } from "expo-router";
 import type { Film } from "@readograph/core/data";
 import { IOS_POSTER_TRANSITION } from "@/ui/motion";
-import type { ViewScopeName } from "./view-context";
 
 /** The film detail route inside the tab's own stack, so Back returns within the tab. */
-export function detailHref(scope: ViewScopeName, film: Pick<Film, "id">): Href {
-  return { pathname: `/${scope}/[id]`, params: { id: film.id } } as Href;
+export function detailHref(route: string, film: Pick<Film, "id">): Href {
+  return { pathname: `${route}/[id]`, params: { id: film.id } } as Href;
 }
 
 const zoom = Platform.OS === "ios" && IOS_POSTER_TRANSITION === "zoom";

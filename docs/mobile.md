@@ -5,10 +5,12 @@ The app lives in `mobile/`, an npm workspace next to the website. It is an Expo 
 sort and sharing logic comes from `@readograph/core` (`packages/core`), the same code the website
 runs. The plan is `docs/mobile-app-plan.md`; this file describes what is built.
 
-Status (11 November 2026): PRs 1–5 of the plan are merged (#70–#74), plus the SDK 58 upgrade
-(#75) and the first layout and speed fixes (#76). Films, Events and Radar work; My films and
-Account are placeholders. The maintainer's first test on an Android phone in Expo Go found the
-problems in "Next work" below. The device checks are still open (see "Device checks").
+Status (17 December 2026): PRs 1–5 of the plan are merged (#70–#74), plus the SDK 58 upgrade
+(#75), first layout/speed fixes (#76) and all six phone-polish fixes (#78–#83). The approved
+navigation uses Films, Discover, Friends and Account. Discover contains Browse, Events and
+Radar, with category overviews and independently filtered results. Friends and Account's
+Profile, Calendar and Settings sections are explicit placeholders pending real account flows.
+The app is unreleased. Physical-phone checks remain open, including all iOS runtime checks.
 
 ## Next work
 
@@ -16,6 +18,11 @@ The six findings from the maintainer’s 11 November Android phone pass are impl
 phone polish pull requests. Add new maintainer reports here in priority order, with one pull
 request per item unless two are trivially small. Each pull request removes its completed item.
 The physical-phone checks under “Device checks” remain open, including all iOS checks.
+
+Next is PR 6's real sign-in, profile, Letterboxd watchlist, My cinemas, saved screenings,
+preferences and Friends integration in the approved navigation. Then PR 7 prepares builds
+and store release. `readograph.com` is purchased; its domain/sender migration still precedes
+changing `SITE_ORIGIN` and submitting to stores.
 
 ## Setup
 
@@ -152,13 +159,21 @@ typed routes are off).
 
 ## Navigation
 
-- `app/(tabs)/_layout.tsx` renders the five tabs: Films, Events, Radar, My films, Account.
+- `app/(tabs)/_layout.tsx` renders four tabs: Films, Discover, Friends, Account.
   Each tab folder has its own native stack, so the film detail is pushed inside its tab.
-- Films, Events and Radar share `src/navigation/list-stack.tsx`: the list, the film detail
-  (`[id].tsx`; Events and Radar re-export the Films screen) and the Filters sheet
-  (`filters.tsx`). Each of the three tabs has its own `ViewState` store
-  (`src/films/view-context.tsx`); the stack layout picks it with `ViewScope`, so the list, the
-  detail and the sheet of a tab read and write the same state.
+- Films and `discover/[collection]` share `src/navigation/list-stack.tsx`: the list, film
+  detail (`[id].tsx`) and Filters sheet (`filters.tsx`). Discover's index has Browse, Events
+  and Radar peer tabs. Each category gets its own session `ViewState` store through
+  `ViewScope` (`src/films/view-context.tsx`), shared by its list, detail and sheet. Android's
+  modal receives the originating store. Category path/type constraints survive Reset all;
+  unrelated categories and Films retain their own choices. Film detail and filters use the
+  current list route (`src/navigation/list-route.tsx`) so Back stays inside the category.
+- `src/discovery/categories.ts` defines the categories and computes overview counts/covers
+  with the same core selectors as results. Covers only come from matching films. Collection
+  results reuse `src/films/films-screen.tsx`, `src/discovery/events-screen.tsx` and
+  `src/discovery/radar-screen.tsx`; Release calendar and Retrospectives retain their grouping.
+- Friends is a named placeholder. Account exposes Profile, Calendar and Settings placeholders
+  directly below its title. The removed My films tab does not ship demonstration account data.
 - **Tabs fallback.** Native tabs are stable since SDK 58 and are imported from
   `expo-router/native-tabs` (the `unstable-native-tabs` path is deprecated). The fallback is
   kept until the device checks pass: set `USE_NATIVE_TABS = false` in
