@@ -1,0 +1,8 @@
+{
+  "id": "mobile-screen-labels",
+  "type": "fixed",
+  "title": "Clearer screen numbers in the phone app",
+  "body": "Numbered auditoriums now read “Screen 2” instead of an unexplained number beneath a screening. Named auditoriums keep their names.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}
