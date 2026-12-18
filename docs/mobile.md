@@ -33,9 +33,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
 3. Watchlist filters and markers in Films, including real import/error states. Done in plan 03
    (see "My watchlist" below); iOS runtime, TalkBack/VoiceOver and a real Letterboxd import
    remain.
-4. Account → Calendar: save/remove screenings, phone calendar and ICS export. Saved
-   screenings and the agenda are done in 04A (see "Saved screenings" below); the phone
-   calendar and `.ics` sharing (04B) remain.
+4. Account → Calendar: save/remove screenings, phone calendar and ICS export. Done in 04A
+   and 04B (see "Saved screenings" and "Phone calendar and .ics" below); iOS runtime checks
+   and a check of the pre-filled Android editor with a signed-in calendar app remain.
 5. Display preferences and analytics consent (off by default).
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
 
@@ -364,6 +364,45 @@ stale-data banner → Try again; failed first read → Try again; empty; guest; 
 1,000-screening cap, duplicate-safe upsert and removal freeing a slot were checked by running
 the store against the real local service. Still pending: iOS runtime (ActionSheetIOS menu,
 sign-in sheet return), TalkBack/VoiceOver, physical phones.
+
+## Phone calendar and .ics (plan 04B)
+
+- Add to calendar sits next to Save under every screening (film details and Events) and in
+  the agenda's ⋯ sheet. It needs no account and never touches saved screenings; Save never
+  opens the phone calendar. Its action sheet (`src/calendar/export-menu.tsx`) offers Add to
+  phone calendar or Share .ics file; the choice runs only after the sheet has gone.
+- Add to phone calendar uses `createEventInCalendarAsync` from `expo-calendar/legacy`: the
+  system's own add-event screen, where the reader picks the calendar and confirms. On Android
+  it is an ACTION_INSERT intent and on iOS 17+ EKEventEditViewController; neither needs a
+  calendar permission, so the app requests none, has no calendar config plugin and never reads
+  calendars or reminders. iOS 16 would need full calendar access for the same screen, so there
+  the app says so and offers the `.ics` file. The event is pre-filled with the title, cinema and
+  address, exact UTC start (time zone Europe/London), the estimated end when the runtime is
+  known, and notes with formats, screen, notes, the booking link and how the end was worked out.
+  With no runtime the end is left to the calendar app, and the notes and the result say it is
+  unknown. Android only reports that its calendar app was opened, so the app says exactly that;
+  iOS reports saved or cancelled.
+- Share .ics file and the agenda's Export all saved screenings (.ics) build the file with
+  core's `calendarFile` (`src/calendar/export.ts`). Saved screenings keep their IDs; an unsaved
+  one gets the SHA-256 of `screeningKey`, the ID the service would give it, so its UID stays the
+  same if it is saved later. Export all includes Upcoming and Past and says so. The file is
+  written as UTF-8 to `cache/calendar-export/` and shared with `expo-sharing` (text/calendar,
+  UTI com.apple.ical.ics); earlier files are removed before the next export, never while a
+  share may still be reading one. The share sheet does not report a choice, so nothing is
+  claimed afterwards. Copies are snapshots: removing a saved screening, signing out or deleting
+  the account leaves phone-calendar events and shared files alone, and the agenda says so.
+
+Checked on the Android 14 emulator in Expo Go: the action sheet, Back closing it, Add to
+phone calendar opening Google Calendar (from film details and from the agenda) and the
+returned message with a known and an unknown end, Share .ics file and Export all opening the
+system share sheet with `readograph-screening.ics` / `readograph-saved-screenings.ics`,
+cancelling the share with no message and no saved-screening change, and 1.6× text. The
+emulator's Google Calendar asks for a Google account before showing its editor, so the
+pre-filled editor itself was not seen; installing an account-free calendar app (Etar) was not
+possible in this session. The `.ics` contents, UID stability, folding, unknown end and editor
+outcomes are covered by `export.test.ts`. Still pending: the Android editor with a signed-in
+calendar app, an `.ics` import into a calendar app, iOS 17+ EKEventEditViewController
+(saved/cancelled), iOS 16 fallback, the iOS share sheet, and physical phones.
 
 ## Catalogue loading (plan section B)
 
