@@ -29,6 +29,8 @@ const ICONS = {
   save: { ios: "bookmark", android: "bookmark" },
   saved: { ios: "bookmark.fill", android: "bookmark_added" },
   more: { ios: "ellipsis", android: "more_horiz" },
+  addPerson: { ios: "person.badge.plus", android: "person_add" },
+  chevron: { ios: "chevron.right", android: "chevron_right" },
 } as const satisfies Record<string, { ios: SFSymbol; android: AndroidSymbol }>;
 
 export type IconName = keyof typeof ICONS;

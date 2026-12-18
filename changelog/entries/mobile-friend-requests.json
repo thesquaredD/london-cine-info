@@ -1,0 +1,8 @@
+{
+  "id": "mobile-friend-requests",
+  "type": "added",
+  "title": "Friends in the phone app",
+  "body": "The Friends tab lists your Readograph friends with how many films you both want to see that are showing. Send, accept, decline and cancel friend requests by Readograph username, and share your own username with a friend.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}
