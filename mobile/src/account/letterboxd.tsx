@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { ChoiceSheet, showIosChoices, type Choice } from "@/ui/choice-sheet";
 import { Text } from "@/ui/text";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
 import { SEE_MY_WATCHLIST, normaliseUsername, validLetterboxdUsername } from "@/watchlist/store";
@@ -34,6 +35,7 @@ export function LetterboxdSection() {
   const seeMyWatchlist = useSeeMyWatchlist();
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
   useWatchlistPolling();
   useRetryTick(watchlist.retryAt, store.tick);
   useEffect(() => {
@@ -124,23 +126,22 @@ export function LetterboxdSection() {
 
   const { sync, list, retryAt } = watchlist;
   const pending = phase === "queued" || phase === "importing";
+  const sheetTitle = "Change or disconnect Letterboxd?";
+  const sheetMessage =
+    "Changing your username replaces your imported watchlist with the new account's list. Disconnecting removes the imported list from Readograph.";
+  const choices: Choice[] = [
+    {
+      label: "Change username",
+      onPress: () => {
+        store.dismissError();
+        setInput(username ?? "");
+        setEditing(true);
+      },
+    },
+    { label: "Disconnect", destructive: true, onPress: () => void store.disconnect() },
+  ];
   const changeOrDisconnect = () =>
-    Alert.alert(
-      "Change or disconnect Letterboxd?",
-      "Changing your username replaces your imported watchlist with the new account's list. Disconnecting removes the imported list from Readograph.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Change username",
-          onPress: () => {
-            store.dismissError();
-            setInput(username ?? "");
-            setEditing(true);
-          },
-        },
-        { text: "Disconnect", style: "destructive", onPress: () => void store.disconnect() },
-      ],
-    );
+    Platform.OS === "ios" ? showIosChoices(sheetTitle, sheetMessage, choices) : setSheetOpen(true);
   return (
     <Section>
       <View style={styles.headingRow}>
@@ -193,7 +194,7 @@ export function LetterboxdSection() {
           <RetryLine retryAt={retryAt} />
         </Panel>
       ) : watchlist.dispatchFailed ? (
-        <Panel alert title="Your username is saved">
+        <Panel title="Your username is saved">
           <Text size={2}>
             The import could not be started. {watchlist.error || "Please try again later."}
           </Text>
@@ -238,7 +239,8 @@ export function LetterboxdSection() {
       </View>
       {retryAt && (phase === "completed" || phase === "notImported") && !watchlist.error ? (
         <Text size={2} tone="muted">
-          Refresh is available again after {time(retryAt)}.
+          Readograph imports a watchlist at most once an hour. You can refresh again at{" "}
+          {time(retryAt)}.
         </Text>
       ) : null}
       <Text size={2} tone="muted">
@@ -248,6 +250,13 @@ export function LetterboxdSection() {
             ? "See my watchlist uses your last import until this one finishes."
             : ""}
       </Text>
+      <ChoiceSheet
+        visible={sheetOpen}
+        title={sheetTitle}
+        message={sheetMessage}
+        choices={choices}
+        onClose={() => setSheetOpen(false)}
+      />
     </Section>
   );
 }
