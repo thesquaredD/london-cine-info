@@ -1,5 +1,11 @@
 # 05 — Display, email preferences and analytics consent
 
+**Approved design (18 December 2026):** board _05 · Settings_ on the [design
+canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY). One screen with three groups: Display (title choice, rating order with
+up/down controls, Hide ratings in My watchlist, and one line saying these reset when the app
+restarts), Weekly email (watchlist day, friends' plans) and Privacy (Share usage analytics,
+off until turned on).
+
 Execute after plan 04; reuse 01A and plan 03's personal eligibility. Read the
 [shared contract](README.md). Keep display, email controls and analytics as separate PRs.
 

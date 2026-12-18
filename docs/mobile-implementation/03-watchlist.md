@@ -1,5 +1,10 @@
 # 03 — Watchlist filters and markers
 
+**Approved design (18 December 2026):** board _03 · Watchlist markers_ on the [design
+canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY). The marker is a small brass ribbon on the poster's top corner, in List and
+Posters. An active My watchlist filter is an ordinary removable chip in the Films chip row,
+with Clear all, as for Today.
+
 Depends on plans 01 and 02. Read the [shared contract](README.md). Complete the Profile
 See my watchlist action as part of this PR.
 

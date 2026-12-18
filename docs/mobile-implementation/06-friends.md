@@ -6,14 +6,27 @@ public-list and Films integration work reviewable as separate slices.
 
 ## Required result
 
-Friends supports saved Readograph friendships and temporary comparisons with public
-Letterboxd usernames. Public comparisons are ad hoc: adding one does not send a friend
-request, import it into the reader's own account or persist it across app restarts.
+**Approved design (18 December 2026, redesigned after review):** boards _06 · Friends_ to
+_06 · No friends yet_ on the [design canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY). They replace the earlier compare-first
+layout. The pattern follows common social apps: your friends first, requests one tap away,
+and comparison as an explicit action.
 
-Comparisons default to Everyone, with an Anyone toggle. The reader's own watchlist starts
-selected when available and can be deselected. Everyone means membership in every selected
-list; Anyone means membership in at least one selected list, including the reader's own list
-on the same terms. See films opens Films home and clears search/other filters.
+| Screen                  | What it shows                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Friends (tab root)      | An add-person button in the header (opens Add friend). A **Friend requests** row with a count badge, shown only when there are requests. **Your friends · N**: one row per accepted friend with an initial avatar, username and "N films you both want to see" (or "Hasn't connected Letterboxd yet"), opening that friend. A footer button **Find a film together**. |
+| Friend requests         | **Received · N** with Accept and Decline under each name; **Sent · N** with Cancel.                                                                                                                                                                                                                                                                                   |
+| Add friend              | A Readograph username field and Send request. **Your username** with a Share action (system share sheet, plain text; no invite links).                                                                                                                                                                                                                                |
+| A friend                | Avatar, username and the friend's last import date. **You both want to see · N** with the first three films as ordinary film rows, **See all N films**, **Compare with more friends** (opens Find a film together with this friend ticked) and a quiet **Remove friend** at the bottom, which asks for confirmation.                                                  |
+| Find a film together    | A bottom sheet built like Filters: heading with a live film count, **Who's coming** with You and each friend as tickable rows (friends without an imported list are disabled with the reason), **+ Add someone by Letterboxd username** for people not on Readograph, then **On everyone's list** / **On anyone's list**, and a Reset / Show N films footer.          |
+| Films with a comparison | One ordinary removable chip in the Films chip row, beside Clear all, as for Today: "With sam_reads", or "With 3 people" for more.                                                                                                                                                                                                                                     |
+| No friends yet          | "Find a film together", Add a friend, and Compare Letterboxd watchlists for comparing public lists without friends or an account.                                                                                                                                                                                                                                     |
+
+Public Letterboxd comparisons are ad hoc: adding one does not send a friend request, import
+it into the reader's own account or persist it across app restarts. On everyone's list means
+membership in every ticked list; On anyone's list means membership in at least one ticked list,
+including the reader's own list on the same terms. You is ticked by default when the reader has
+a usable list and can be unticked. Show N films and See all open Films home and clear search
+and other filters.
 
 ## Code and endpoints
 
@@ -40,9 +53,13 @@ on the same terms. See films opens Films home and clears search/other filters.
 
 ## 06A — Saved friendships
 
-1. Replace the Friends placeholder with a native screen for accepted friends, incoming and
-   outgoing requests, and Add friend. Include clear group counts/empty states, not example
-   accounts. Native account setup directs a reader without a Readograph username to Profile.
+1. Replace the Friends placeholder with the approved Friends root, Friend requests, Add friend
+   and friend screens. Use native stack pushes for requests, Add friend and a friend. Include
+   group counts and the No friends yet state, not example accounts. A signed-out reader sees
+   sign-in guidance plus the public comparison action. A reader without a Readograph username
+   is directed to Profile before Add friend or Share.
+   "N films you both want to see" uses the reader's own list and that friend's list under plan
+   03's eligibility (screening films only); hide the count while either list is unavailable.
 2. Build a resource store with validated reads, mutation locks and authentication generation.
    Retain last-good same-account data on a temporary failure. Refresh on foreground/focus
    and after mutations. Do not poll indefinitely while Friends is off screen.
@@ -63,7 +80,8 @@ rejected accept; failed removal/retry and stale replies after identity replaceme
 
 ## 06B — Ad hoc public lists and selection state
 
-1. Offer an explicitly labelled public Letterboxd username input separate from Add friend.
+1. Offer the public Letterboxd username input inside Find a film together (**+ Add someone
+   by Letterboxd username**), separate from Add friend; it adds a tickable row for this session.
    Read every page through the existing public endpoint. Never scrape Letterboxd directly
    from the phone or put a public username into `/api/me` as a side effect of comparison.
 2. Normalise/validate usernames with core helpers and responses with `readPublicPage`.
@@ -82,7 +100,8 @@ rejected accept; failed removal/retry and stale replies after identity replaceme
    using available public sources; never silently replace an unavailable selected list with
    All or an empty successful list. Zero selected lists prompts selection rather than
    returning the entire catalogue. Keep genuine-empty results distinct from missing data.
-5. Make Everyone/Anyone, Mine and each selected source accessible controls. Keep reading and
+5. Make On everyone's list / On anyone's list a two-option radio group, and You and each
+   source an accessible checkbox row in the sheet. Keep reading and
    import progress factual and cancellable; no invented percentage/ETA. The existing email
    preference lives in Settings from plan 05, so avoid a second independently managed copy.
 
@@ -101,8 +120,9 @@ account switch and process restart clear ad hoc lists.
    event, Radar and facet/year counting using the same protections as plan 03. Recompute when
    mode, source lists, own import, selected friendship or authentication generation changes.
    Keep global Radar qualification/counts independent of the personal subset.
-3. Display a compact active comparison chip/summary with source names and Everyone/Anyone,
-   plus an edit route back to Friends and clear action. It is independent of the My watchlist
+3. Display the comparison as one ordinary chip in the Films chip row ("With sam_reads" or
+   "With N people"); its × and Clear all remove it, and tapping the chip reopens Find a film
+   together with the current selection. It is independent of the My watchlist
    filter. Mine's membership inside a comparison is not an additional `ViewState.watchlist`
    intersection; this is essential for Anyone. Own-watchlist markers still mean the reader's
    own membership, not every comparison match. Hide watchlist ratings follows the actual own

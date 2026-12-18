@@ -1,0 +1,8 @@
+{
+  "id": "mobile-plans-approved-designs",
+  "type": "improved",
+  "title": "Link approved phone app designs from the implementation plans",
+  "body": "Point each remaining phone app plan at its approved screens and rewrite the Friends plan to the approved layout.",
+  "visibility": "internal",
+  "reason": "Documentation only; no application behaviour, API or published data changes."
+}

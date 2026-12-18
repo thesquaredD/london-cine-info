@@ -1,5 +1,11 @@
 # 02 — My cinemas
 
+**Approved design (18 December 2026):** boards _02B · My cinemas empty_ and _02B · Choose
+cinemas_ on the [design canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY). Both are panels inside the existing Filters bottom
+sheet, with its Back control, heading, live count and footer. Chosen cinemas show as
+removable chips above search; **Nearest first** heads the list with a **Sort by borough**
+switch; the footer reads Cancel / Save N cinemas.
+
 Execute after plan 01; use its authenticated request boundary and the [shared contract](README.md).
 Deliver persistence separately from picker/filter integration if the combined diff becomes large.
 

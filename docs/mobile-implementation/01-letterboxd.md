@@ -1,5 +1,11 @@
 # 01 — Letterboxd connection and import
 
+**Approved design (18 December 2026):** boards _01B · Connect_, _01B · Importing_ and _01B ·
+Import failed_ on the [design canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY). The connected section shows the username, a
+quiet **Change or disconnect** text action beside the Letterboxd heading, an inline status
+panel while importing or after a failure, the last import date, then Refresh and See my
+watchlist side by side. Spacing and controls follow the existing Profile screen.
+
 Depends on merged #87. Read the [shared contract](README.md). Deliver 01A before 01B.
 
 ## Required result

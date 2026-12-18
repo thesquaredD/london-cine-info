@@ -1,5 +1,11 @@
 # 04 — Saved screenings and Calendar
 
+**Approved design (18 December 2026):** boards _04 · Save / Add to calendar_ and _04 ·
+Calendar agenda_ on the [design canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY). Book stays the red action. Under each
+screening, **Save** (Saved when saved) and **Add to calendar** are two equal outline buttons.
+Calendar uses an Upcoming / Past segmented control, the film-detail day headings, a row
+per saved screening with a ⋯ menu, and an Export all saved screenings (.ics) action.
+
 Use plan 01A's request boundary and plan 03's navigation/store contract. Execute after 03.
 Read the [shared contract](README.md). Deliver saved screenings before native export work.
 
