@@ -1,0 +1,8 @@
+{
+  "id": "mobile-sdk-ci-audit",
+  "type": "improved",
+  "title": "Recheck the phone app's SDK 58 dependencies and mobile CI",
+  "body": "Confirm the phone app's native dependencies still match Expo SDK 58 and bound the mobile compatibility check's run time.",
+  "visibility": "internal",
+  "reason": "Documentation and CI configuration only; no dependency, app or website behaviour changes, and the phone app is unreleased."
+}
