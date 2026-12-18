@@ -10,13 +10,18 @@ import {
 } from "react";
 import { SITE_ORIGIN } from "@readograph/core/site";
 import type { Friend } from "@readograph/core/friends";
+import type { Film } from "@readograph/core/data";
+import type { ComparisonAccess } from "@/watchlist/eligibility";
+import { useFilmsHomeStore } from "@/films/view-context";
 import { createAccountApi } from "@/session/api";
 import { useSession } from "@/session/provider";
 import { useWatchlist } from "@/watchlist/provider";
 import { currentSnapshot } from "@/watchlist/eligibility";
 import type { WatchlistSnapshot } from "@/watchlist/store";
+import { listFilmIds } from "./overlap";
 import {
   compareLists,
+  comparisonLabel,
   friendKey,
   publicKey,
   type CompareMode,
@@ -40,7 +45,11 @@ export type OpenTogether = {
   select?: { keys: SourceKey[]; you: YouChoice; mode?: CompareMode };
 };
 /** The Films command that shows a comparison (registered by plan 06C). */
-export type ShowComparison = (comparison: { keys: SourceKey[]; mode: CompareMode }) => void;
+export type ShowComparison = (comparison: {
+  keys: SourceKey[];
+  mode: CompareMode;
+  names?: Record<string, string>;
+}) => void;
 
 type Context = {
   store: TogetherStore;
@@ -201,33 +210,45 @@ export type Comparison = {
   name: (key: SourceKey) => string;
 };
 
-/** Everything the sheet and the Films comparison need, for the current identity. */
-export function useComparison(): Comparison {
+/** The sources' data and names for the current identity. */
+function useSources() {
   const store = useTogetherStore();
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const friends = useFriends();
   const watchlist = useWatchlist();
   const { user, authGeneration } = useSession();
   const snapshot = currentSnapshot(watchlist, { userId: user?.id ?? null, authGeneration });
-  const own = useMemo(() => ownSource(snapshot), [snapshot.status, snapshot]);
+  const own = useMemo(() => ownSource(snapshot), [snapshot]);
   const usableOwn = own.status === "ready";
   useEffect(() => store.setOwnUsable(usableOwn), [store, usableOwn]);
   const accepted = useMemo(() => friendGroups(friends?.data ?? null).accepted, [friends?.data]);
+  const lists = friends?.lists;
+  const publicLists = state.publicLists;
+  const { data, name } = useMemo(() => {
+    const byId = new Map(accepted.map((friend) => [friend.id, friend]));
+    return {
+      data: (key: SourceKey): SourceData => {
+        if (key === "you") return own;
+        if (key.startsWith("f:"))
+          return friendSource(byId.get(key.slice(2)), lists?.get(key.slice(2)));
+        return publicSource(publicLists.get(key.slice(2)));
+      },
+      name: (key: SourceKey) =>
+        key === "you"
+          ? "You"
+          : key.startsWith("f:")
+            ? (byId.get(key.slice(2))?.username ?? "A former friend")
+            : key.slice(2),
+    };
+  }, [accepted, lists, publicLists, own]);
+  return { state, friends, accepted, own, usableOwn, data, name };
+}
+
+/** Everything the sheet needs, for the current identity. */
+export function useComparison(): Comparison {
+  const { state, friends, accepted, own, usableOwn, data, name } = useSources();
   const youOn = state.you === "on" || (state.you === "default" && usableOwn);
   return useMemo(() => {
-    const byId = new Map(accepted.map((friend) => [friend.id, friend]));
-    const data = (key: SourceKey): SourceData => {
-      if (key === "you") return own;
-      if (key.startsWith("f:"))
-        return friendSource(byId.get(key.slice(2)), friends?.lists.get(key.slice(2)));
-      return publicSource(state.publicLists.get(key.slice(2)));
-    };
-    const name = (key: SourceKey) =>
-      key === "you"
-        ? "You"
-        : key.startsWith("f:")
-          ? (byId.get(key.slice(2))?.username ?? "A former friend")
-          : key.slice(2);
     const keys: SourceKey[] = [...(youOn ? (["you"] as const) : []), ...state.selected];
     return {
       state,
@@ -240,7 +261,69 @@ export function useComparison(): Comparison {
       result: compareLists(keys, state.mode, data),
       name,
     };
-  }, [state, friends, accepted, own, youOn]);
+  }, [state, friends, accepted, own, youOn, data, name]);
+}
+
+/**
+ * The comparison Films home shows (plan 06C), as catalogue film IDs, or why it cannot be shown
+ * now; null when Films is ordinary. The object only changes when what it filters changes, so
+ * ticking boxes in the sheet does not recount Films until Show is pressed.
+ */
+export function useFilmsComparison(films: readonly Film[]): ComparisonAccess | null {
+  const { state, data, name } = useSources();
+  const applied = state.applied;
+  const next = useMemo((): ComparisonAccess | null => {
+    if (!applied) return null;
+    const named = (key: SourceKey) =>
+      key.startsWith("f:") && applied.names?.[key] ? applied.names[key] : name(key);
+    const label = comparisonLabel(applied.keys.filter((key) => key !== "you").map(named));
+    const result = compareLists(applied.keys, applied.mode, data);
+    if (result.status === "ready")
+      return { status: "ready", films: listFilmIds(films, result.slugs), label };
+    if (result.status === "loading") return { status: "loading", label };
+    if (result.status === "none")
+      return { status: "unavailable", reason: "No lists are ticked.", label };
+    return {
+      status: "unavailable",
+      reason: `${named(result.keys[0]!)}: ${result.reason.replace(/\.$/, "")}.`,
+      label,
+    };
+  }, [applied, data, name, films]);
+  const status = next?.status ?? null;
+  const ids = next?.status === "ready" ? next.films : null;
+  const reason = next?.status === "unavailable" ? next.reason : "";
+  const label = next?.label ?? "";
+  // The identity follows only what filters, so unrelated store changes keep Films' cache.
+  return useMemo(() => next, [status, ids, reason, label]);
+}
+
+/** Clears Films' comparison (the chip's ×, Clear all, Reset all, See my watchlist). */
+export function useClearComparison() {
+  const store = useTogetherStore();
+  const home = useFilmsHomeStore();
+  return useCallback(() => {
+    if (!store.getState().applied) return;
+    store.clearApplied();
+    // Every film again, from the first one (the list may have been scrolled before).
+    home.reset({ ...home.getState(), page: 1 });
+  }, [store, home]);
+}
+
+/** Reopens the sheet with the comparison Films shows, from the chip. */
+export function useEditComparison() {
+  const store = useTogetherStore();
+  const open = useOpenTogether();
+  return useCallback(() => {
+    const applied = store.getState().applied;
+    if (!applied) return open();
+    open({
+      select: {
+        keys: applied.keys.filter((key) => key !== "you"),
+        you: applied.keys.includes("you") ? "on" : "off",
+        mode: applied.mode,
+      },
+    });
+  }, [store, open]);
 }
 
 export { friendKey, publicKey };

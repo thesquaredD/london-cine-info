@@ -254,3 +254,19 @@ describe("together store", () => {
     expect(store.getState().selected).toEqual([]);
   });
 });
+
+describe("the comparison Films shows (plan 06C)", () => {
+  it("is applied, kept by the sheet's Reset, and cleared on request or account change", () => {
+    const store = createTogetherStore(harness({}).read);
+    store.setIdentity("me:1");
+    store.apply({ keys: ["you", "f:2", "f:2"], mode: "any" });
+    expect(store.getState().applied).toEqual({ keys: ["you", "f:2"], mode: "any" });
+    store.reset();
+    expect(store.getState().applied).not.toBeNull();
+    store.clearApplied();
+    expect(store.getState().applied).toBeNull();
+    store.apply({ keys: ["f:2"], mode: "all" });
+    store.setIdentity("guest");
+    expect(store.getState().applied).toBeNull();
+  });
+});

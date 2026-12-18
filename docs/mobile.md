@@ -41,9 +41,10 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    settings", "Weekly email settings" and "Analytics consent" below). The public privacy page
    still describes only the website's analytics; update it in plan 07's privacy pull request.
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs. Saved
-   friendships are done in 06A and Find a film together with public lists in 06B (see
-   "Friends" and "Find a film together" below); 06C (showing the result as a Films chip)
-   remains, and until it merges the sheet's Show button stays disabled.
+   friendships (06A), Find a film together with public lists (06B) and the result as a Films
+   chip (06C) are done (see "Friends", "Find a film together" and "Comparisons in Films"
+   below). Remaining: the iOS and TalkBack/VoiceOver checks listed there, and a real public
+   Letterboxd list on a phone.
 
 Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
 project and physical test devices are not available yet; the
@@ -586,6 +587,36 @@ public list, the lists cleared by restarting the app and by signing in, the keyb
 429 waits and limits, cancellation, upstream failure, the 20-list limit with You, and
 account changes. Still pending: iOS (page sheet, keyboard), TalkBack/VoiceOver for the
 checkbox and radio roles, reading a real public Letterboxd list, and physical phones.
+
+## Comparisons in Films (plan 06C)
+
+- **Show N films** in the sheet and **See all N films** on a friend's page put the
+  comparison (its source keys, mode and the names shown) in the session store
+  (`together-store.ts` `apply`), reset only the Films home store with `filmsHomeReset`
+  (search and every other filter cleared, sort and List/Posters kept, first result) and call
+  `router.dismissTo("/films")`. Discover's stores are untouched.
+- `usePersonal()` carries the comparison only when the screen's ViewScope is the Films home
+  store, as `Personal.comparison` (`ready` with catalogue film IDs, `loading`, or
+  `unavailable` with the reason). `filters/results.ts` restricts films, events, facet and
+  decade counts through `personalFilter`, before the core selectors, so the Filters count and
+  the list agree; with My watchlist on as well, the two are intersected. A comparison that
+  cannot be used gives no films and `ListEmpty` explains it (`friends/comparison-empty.tsx`:
+  Change who's coming, Show all films), never every film. Friends' counts, the friend page
+  and the sheet's count use `homeFilms`, the same selectors, so they match the list opened.
+- The chip ("With sam_reads", "With 3 people") comes first in the chip row; tapping it
+  reopens the sheet with that comparison ticked, its × and Clear all remove it, and it adds
+  one to the Filters button's count. Reset all in Filters and See my watchlist remove it too.
+  Removing it returns the list to its first film. Own watchlist markers and the hide-ratings
+  choice are unchanged. Signing in or out or changing account clears it with the rest of the
+  session state; nothing about it is saved.
+
+Checked on the Android 14 emulator in Expo Go: Show 4 films with You + sam_reads (chip,
+badge, 4 films), the chip reopening the sheet with the same ticks, three people On anyone's
+list (8 films) with the Filters sheet showing the same count and My watchlist intersecting
+(6), Reset all clearing it, a friend's See all, a friend removed by them afterwards
+(explained, with Change who's coming and Show all films), Discover unaffected, the chip's ×
+returning to the top, sign-out clearing it, and a guest's public list in Films at 1.6× text.
+Still pending: iOS, screen readers for the split chip (label and × as two buttons), phones.
 
 ## Catalogue loading (plan section B)
 

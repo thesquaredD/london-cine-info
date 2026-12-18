@@ -11,7 +11,7 @@ import {
   eligibleEvents,
   eligibleFilms,
   NO_PERSONAL,
-  watchlistFilter,
+  personalFilter,
   type Personal,
 } from "../watchlist/eligibility";
 
@@ -21,8 +21,9 @@ import {
  * these, so the sheet's heading and Show button always state the list's live count.
  *
  * `personal` is the reader's eligibility (`watchlist/eligibility.ts`). With My watchlist on,
- * the catalogue is restricted to eligible films (and their events) before the shared core
- * selectors and counts run; a list that cannot be used yields nothing, never every film.
+ * or a Find a film together comparison shown in Films home (plan 06C), the catalogue is
+ * restricted to eligible films (and their events) before the shared core selectors and counts
+ * run; a list that cannot be used yields nothing, never every film.
  * Radar's scarcity and format qualification stay based on the full catalogue (`radarIndex`).
  */
 export type ScopeKind = "films" | "events" | "radar";
@@ -85,7 +86,7 @@ export function filmResults(
 ): Film[] {
   // My cinemas with no cinemas shows setup, never every cinema (plan 02B); the same for a
   // watchlist that cannot be used (plan 03).
-  const ids = watchlistFilter(state, personal);
+  const ids = personalFilter(state, personal);
   if (myCinemasUnavailable(state, catalogue.meta) || ids === "unavailable") return [];
   const selected = filterFilms(
     selectFilms(eligibleFilms(catalogue.films, ids), state),
@@ -104,7 +105,7 @@ export function eventResults(
   now: Date,
   personal: Personal = NO_PERSONAL,
 ): EventOccurrence[] {
-  const ids = watchlistFilter(state, personal);
+  const ids = personalFilter(state, personal);
   if (myCinemasUnavailable(state, catalogue.meta) || ids === "unavailable") return [];
   const value = matchingEvents(
     eligibleEvents(catalogue.events, ids),
@@ -125,7 +126,7 @@ export function radarResults(
   personal: Personal = NO_PERSONAL,
   titleMode: TitleMode = DEFAULT_DISPLAY.titleMode,
 ): Film[] {
-  const ids = watchlistFilter(state, personal);
+  const ids = personalFilter(state, personal);
   if (myCinemasUnavailable(state, catalogue.meta) || ids === "unavailable") return [];
   const section = radarSection(state);
   // Each entry's scarcity and formats were computed from the whole catalogue; the watchlist
@@ -188,7 +189,7 @@ export function optionCounts(
   personal: Personal = NO_PERSONAL,
 ): Map<string, number> {
   // The list shows no films then, so no option may claim any.
-  const ids = watchlistFilter(state, personal);
+  const ids = personalFilter(state, personal);
   if (myCinemasUnavailable(state, catalogue.meta) || ids === "unavailable") return new Map();
   if (kind === "events")
     return eventFacetCounts(
@@ -216,7 +217,7 @@ export function decadeCounts(
   now: Date,
   personal: Personal = NO_PERSONAL,
 ): { decade: number; count: number }[] {
-  const eligible = watchlistFilter(state, personal);
+  const eligible = personalFilter(state, personal);
   if (myCinemasUnavailable(state, catalogue.meta) || eligible === "unavailable")
     return catalogueDecades(catalogue.films).map((decade) => ({ decade, count: 0 }));
   const withoutYears = { ...state, decades: [], years: [], radarSection: undefined };

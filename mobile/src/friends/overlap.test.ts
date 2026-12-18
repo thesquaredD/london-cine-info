@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Film } from "@readograph/core/data";
 import type { WatchlistAccess } from "../watchlist/eligibility";
-import { importDate, screeningFilmIds, sharedFilmIds, sharedLabel } from "./overlap";
+import { importDate, listFilmIds, sharedFilmIds, sharedLabel } from "./overlap";
 
 const film = (id: string, slug: string | null, showing = true) =>
   ({
@@ -24,17 +24,19 @@ const ready = (ids: string[]): WatchlistAccess => ({
 });
 
 describe("friend overlap", () => {
-  it("matches slugs to screening films only", () => {
-    expect([...screeningFilmIds(FILMS, new Set(["harakiri", "come-and-see", "x"]))]).toEqual(["1"]);
+  it("matches slugs to catalogue films (screenings are Films' own filter)", () => {
+    const slugs = new Set(["harakiri", "come-and-see", "x"]);
+    expect([...listFilmIds(FILMS, slugs)]).toEqual(["1", "3"]);
+    expect(listFilmIds(FILMS, slugs)).toBe(listFilmIds(FILMS, slugs));
   });
-  it("counts films on both lists that are showing", () => {
+  it("finds films on both lists", () => {
     const shared = sharedFilmIds(FILMS, ready(["1", "2", "3"]), {
       status: "ready",
       slugs: new Set(["harakiri", "come-and-see"]),
       fetchedAt: 1,
       stale: false,
     });
-    expect(shared && [...shared]).toEqual(["1"]);
+    expect(shared && [...shared]).toEqual(["1", "3"]);
   });
   it("is unavailable, never zero, while either list is unavailable", () => {
     const list = {

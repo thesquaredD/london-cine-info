@@ -30,6 +30,7 @@ import {
   type WatchlistAccess,
 } from "@/watchlist/eligibility";
 import { usePersonal } from "@/watchlist/personal";
+import { useClearComparison } from "@/friends/together";
 import { openWatchlistSetup } from "@/watchlist/setup";
 import { SheetScrollView } from "@/ui/sheet-components";
 import { Text } from "@/ui/text";
@@ -71,6 +72,7 @@ export function FiltersSheet({
   const inGroup = panel !== "filters";
   const cinemas = useCinemas();
   const personal = usePersonal();
+  const clearComparison = useClearComparison();
   // A setup handoff (sign-in, Account → Profile) runs once this sheet has fully closed, on
   // both platforms, so a second sheet or modal never opens over it.
   const handoff = useRef<(() => void) | null>(null);
@@ -439,14 +441,16 @@ export function FiltersSheet({
       </SheetScrollView>
       <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.m) }]}>
         <Pressable
-          onPress={() =>
+          onPress={() => {
+            // Reset all also ends a Find a film together comparison in Films home (plan 06C).
+            if (personal.comparison) clearComparison();
             store.update({
               ...clearFilters(state.path),
               eventType: state.eventType,
               radarSection: state.radarSection,
               filmGauge: state.filmGauge,
-            })
-          }
+            });
+          }}
           accessibilityRole="button"
           style={({ pressed }) => [styles.reset, pressed && styles.pressed]}
         >

@@ -53,8 +53,8 @@ export default function RootLayout() {
                     <ViewStoresProvider>
                       <DisplayProvider>
                         <MyCinemasSync />
-                        <SeeMyWatchlistCommand />
                         <FriendsRoot>
+                          <SeeMyWatchlistCommand />
                           <AndroidFiltersProvider>
                             <StatusBar style="light" />
                             <Stack

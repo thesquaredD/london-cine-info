@@ -14,11 +14,11 @@ import { Notice } from "@/ui/notice";
 import { Text } from "@/ui/text";
 import { colors, space, touchTarget } from "@/ui/tokens";
 import { usePersonal, watchlistMarks } from "@/watchlist/personal";
-import { importDate, sharedFilmIds } from "./overlap";
+import { homeFilms, importDate, sharedFilmIds } from "./overlap";
 import { Avatar, FriendsFeedback, GroupLabel, friendStyles } from "./parts";
 import { useFriends, useFriendsRefresh, useFriendsStore } from "./provider";
 import { useConfirm } from "./requests-screen";
-import { useOpenTogether } from "./together";
+import { useOpenTogether, useShowComparison } from "./together";
 import { friendKey } from "./comparison";
 import { AccountButton } from "@/account/controls";
 import type { FriendList } from "./store";
@@ -41,6 +41,7 @@ export function FriendScreen() {
   const { watchlist: own } = usePersonal();
   const { ask, sheet } = useConfirm();
   const openTogether = useOpenTogether();
+  const showComparison = useShowComparison();
   const [view] = useState(() => initialView("/"));
   const display = useViewDisplay(view);
   const now = useNow();
@@ -49,23 +50,19 @@ export function FriendScreen() {
     (item) => item.id === id && item.status === "accepted",
   );
   const list = friend ? friends?.lists.get(friend.id) : undefined;
-  const shared = useMemo(
-    () => (catalogue && friend ? sharedFilmIds(catalogue.films, own, list) : null),
-    [catalogue, friend, own, list],
-  );
-  const films = useMemo(
-    () =>
-      catalogue && shared
-        ? sortFilms(
-            catalogue.films.filter((film) => shared.has(film.id)),
-            view.sort,
-            view.direction,
-            undefined,
-            display.titleMode,
-          )
-        : [],
-    [catalogue, shared, view, display.titleMode],
-  );
+  const shared = useMemo(() => {
+    const ids = catalogue && friend ? sharedFilmIds(catalogue.films, own, list) : null;
+    return catalogue && ids
+      ? sortFilms(
+          homeFilms(catalogue, ids, now),
+          view.sort,
+          view.direction,
+          undefined,
+          display.titleMode,
+        )
+      : null;
+  }, [catalogue, friend, own, list, now, view, display.titleMode]);
+  const films = shared ?? [];
   const marks = watchlistMarks(own);
 
   if (!friends?.data)
@@ -90,7 +87,7 @@ export function FriendScreen() {
   const removing = friends.busy === `remove:${friend.id}`;
   const detail = friend.fetchedAt
     ? `Watchlist imported ${importDate(friend.fetchedAt)}`
-    : friendDetail(friend, list, null, own);
+    : friendDetail(friend, list, null, own, now);
   return (
     <ScrollView style={friendStyles.screen} contentContainerStyle={friendStyles.content}>
       <Stack.Screen options={{ title: friend.username }} />
@@ -108,7 +105,7 @@ export function FriendScreen() {
       </View>
       {shared ? (
         <>
-          <GroupLabel>{`You both want to see · ${shared.size}`}</GroupLabel>
+          <GroupLabel>{`You both want to see · ${shared.length}`}</GroupLabel>
           <View style={styles.rule}>
             {films
               .slice(0, FRIEND_PREVIEW)
@@ -127,7 +124,7 @@ export function FriendScreen() {
                 ) : null,
               )}
           </View>
-          {!shared.size ? (
+          {!shared.length ? (
             <Notice
               title="Nothing in common is showing"
               body="None of the films you both want to see has a screening listed right now."
@@ -138,6 +135,19 @@ export function FriendScreen() {
         <SharedUnavailable friend={friend} list={list} />
       )}
       <View style={styles.actions}>
+        {shared?.length && showComparison ? (
+          <AccountButton
+            primary
+            label={`See all ${shared.length.toLocaleString("en-GB")} ${shared.length === 1 ? "film" : "films"}`}
+            onPress={() =>
+              showComparison({
+                keys: ["you", friendKey(friend.id)],
+                mode: "all",
+                names: { [friendKey(friend.id)]: friend.username },
+              })
+            }
+          />
+        ) : null}
         <AccountButton
           label="Compare with more friends"
           onPress={() =>

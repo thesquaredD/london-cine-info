@@ -9,14 +9,15 @@ import { Icon } from "@/ui/icon";
 import { colors, space } from "@/ui/tokens";
 import { usePersonal } from "@/watchlist/personal";
 import { openWatchlistSetup } from "@/watchlist/setup";
-import { importDate, sharedFilmIds, sharedLabel } from "./overlap";
+import { homeFilms, importDate, sharedFilmIds, sharedLabel } from "./overlap";
 import { FriendsFeedback, GroupLabel, PersonRow, friendStyles } from "./parts";
 import { useFriends, useFriendsRefresh, useFriendsStore } from "./provider";
 import { useOpenTogether } from "./together";
 import { friendGroups, type FriendList } from "./store";
 import type { Friend } from "@readograph/core/friends";
 import type { WatchlistAccess } from "@/watchlist/eligibility";
-import type { Film } from "@readograph/core/data";
+import type { Catalogue } from "@readograph/core/catalogue-loader";
+import { useNow } from "@/films/use-now";
 
 /** Profile, where the Readograph username is set. */
 export const openProfile = () =>
@@ -26,18 +27,20 @@ export const openProfile = () =>
 export function friendDetail(
   friend: Friend,
   list: FriendList | undefined,
-  films: readonly Film[] | null,
+  catalogue: Catalogue | null,
   own: WatchlistAccess,
+  now: Date,
 ): string {
   if (!friend.letterboxdUsername) return "Hasn't connected Letterboxd yet";
   if (friend.fetchedAt === null) return "Hasn't imported a watchlist yet";
   if (list?.status === "failed") return "Their watchlist could not be loaded";
-  const shared = films ? sharedFilmIds(films, own, list) : null;
+  const ids = catalogue ? sharedFilmIds(catalogue.films, own, list) : null;
+  const shared = catalogue && ids ? homeFilms(catalogue, ids, now) : null;
   const imported = `Watchlist imported ${importDate(friend.fetchedAt)}`;
   if (!shared) return list?.status === "loading" ? "Loading their watchlist…" : imported;
   return friend.stale
-    ? `${sharedLabel(shared.size)} · list from ${importDate(friend.fetchedAt)}`
-    : sharedLabel(shared.size);
+    ? `${sharedLabel(shared.length)} · list from ${importDate(friend.fetchedAt)}`
+    : sharedLabel(shared.length);
 }
 
 /**
@@ -52,6 +55,7 @@ export function FriendsScreen() {
   const { catalogue } = useCatalogue();
   const { watchlist: own } = usePersonal();
   const openTogether = useOpenTogether();
+  const now = useNow();
   useFriendsRefresh();
 
   if (!user) {
@@ -105,7 +109,6 @@ export function FriendsScreen() {
 
   const { accepted, received, sent } = friendGroups(data);
   const requests = received.length + sent.length;
-  const films = catalogue?.films ?? null;
   return (
     <View style={friendStyles.screen}>
       <ScrollView
@@ -154,7 +157,13 @@ export function FriendsScreen() {
             <GroupLabel>{`Your friends · ${accepted.length}`}</GroupLabel>
             <View style={styles.rule}>
               {accepted.map((friend) => {
-                const detail = friendDetail(friend, friends.lists.get(friend.id), films, own);
+                const detail = friendDetail(
+                  friend,
+                  friends.lists.get(friend.id),
+                  catalogue,
+                  own,
+                  now,
+                );
                 return (
                   <PersonRow
                     key={friend.id}

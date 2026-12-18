@@ -5,6 +5,7 @@ import { Notice } from "@/ui/notice";
 import { WatchlistEmpty } from "@/watchlist/list-states";
 import { watchlistUnavailable, usable } from "@/watchlist/eligibility";
 import { usePersonal } from "@/watchlist/personal";
+import { ComparisonEmpty } from "@/friends/comparison-empty";
 import { useCinemas } from "./provider";
 import { myCinemasUnavailable } from "./my-cinemas";
 
@@ -22,6 +23,10 @@ export function ListEmpty({ fallback }: { fallback: ReactElement }) {
   const { catalogue } = useCatalogue();
   if (!catalogue) return fallback;
   if (watchlistUnavailable(state, personal)) return <WatchlistEmpty access={personal.watchlist} />;
+  // Find a film together in Films home (plan 06C): loading, a list that went away, or nothing
+  // in common with the other filters, each explained, never every film.
+  if (personal.comparison && !myCinemasUnavailable(state, catalogue.meta))
+    return <ComparisonEmpty comparison={personal.comparison} />;
   if (!myCinemasUnavailable(state, catalogue.meta))
     return state.watchlist && usable(personal.watchlist) ? (
       <WatchlistEmpty access={personal.watchlist} />

@@ -1,0 +1,8 @@
+{
+  "id": "mobile-friend-film-filters",
+  "type": "added",
+  "title": "See films you and your friends want to watch",
+  "body": "Find a film together and a friend's See all now open Films with a chip naming who's coming, so you can filter, sort and book as usual. Tap the chip to change who's coming, or remove it to see every film again.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

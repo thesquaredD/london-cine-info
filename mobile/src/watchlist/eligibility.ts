@@ -53,7 +53,21 @@ export const usable = (access: WatchlistAccess): access is UsableAccess =>
  * remember it recompute even when the catalogue and the ViewState are the same objects.
  * Plan 06 adds comparison lists here.
  */
-export type Personal = { watchlist: WatchlistAccess };
+export type Personal = {
+  watchlist: WatchlistAccess;
+  /**
+   * Find a film together's comparison (plan 06C), for the Films home list only; absent
+   * elsewhere. Independent of My watchlist: Mine's membership inside a comparison is not a
+   * `ViewState.watchlist` intersection.
+   */
+  comparison?: ComparisonAccess | null;
+};
+
+/** A comparison shown in Films: its catalogue film IDs, or why it cannot be shown now. */
+export type ComparisonAccess =
+  | { status: "ready"; films: ReadonlySet<string>; label: string }
+  | { status: "loading"; label: string }
+  | { status: "unavailable"; reason: string; label: string };
 
 /** For callers that never apply personal filters (Discover overview counts). */
 export const NO_PERSONAL: Personal = Object.freeze({ watchlist: { status: "needsSignIn" } });
@@ -163,6 +177,35 @@ export function watchlistFilter(
 
 export const watchlistUnavailable = (state: Pick<ViewState, "watchlist">, personal: Personal) =>
   watchlistFilter(state, personal) === "unavailable";
+
+const intersections = new WeakMap<ReadonlySet<string>, WeakMap<ReadonlySet<string>, Set<string>>>();
+/**
+ * Everything personal that restricts a list: My watchlist and, in Films home, a comparison.
+ * Either one that cannot be used now makes the list show its setup or recovery state, never
+ * every film. Both together are intersected (cached, so counts stay cheap).
+ */
+export function personalFilter(
+  state: Pick<ViewState, "watchlist">,
+  personal: Personal,
+): ReadonlySet<string> | null | "unavailable" {
+  const own = watchlistFilter(state, personal);
+  const comparison = personal.comparison;
+  if (!comparison) return own;
+  if (own === "unavailable" || comparison.status !== "ready") return "unavailable";
+  if (!own) return comparison.films;
+  let byOwn = intersections.get(own);
+  if (!byOwn) intersections.set(own, (byOwn = new WeakMap()));
+  let both = byOwn.get(comparison.films);
+  if (!both) {
+    both = new Set([...comparison.films].filter((id) => own.has(id)));
+    byOwn.set(comparison.films, both);
+  }
+  return both;
+}
+
+/** A comparison is shown in Films but cannot be used now (loading, a list unavailable). */
+export const comparisonUnavailable = (personal: Personal) =>
+  !!personal.comparison && personal.comparison.status !== "ready";
 
 const filmSubsets = new WeakMap<readonly Film[], WeakMap<ReadonlySet<string>, Film[]>>();
 /** The catalogue's films on the list, in catalogue order; cached per catalogue and list. */

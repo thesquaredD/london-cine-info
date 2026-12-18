@@ -56,6 +56,16 @@ export type TogetherState = {
   mode: CompareMode;
   /** The last refused action (limit, invalid or repeated username). */
   error: string;
+  /** The comparison Films shows (plan 06C), or null for ordinary Films. */
+  applied: AppliedComparison | null;
+};
+
+/** A comparison shown in Films: the sources as ticked (the reader's own as "you") and mode. */
+export type AppliedComparison = {
+  keys: readonly SourceKey[];
+  mode: CompareMode;
+  /** Names as shown when applied, so a friend removed later is still named in Films. */
+  names?: Readonly<Record<string, string>>;
 };
 
 /** Retries of one page after a 429 with a short Retry-After. */
@@ -96,6 +106,7 @@ export function createTogetherStore(
   let you: YouChoice = "default";
   let mode: CompareMode = "all";
   let error = "";
+  let applied: AppliedComparison | null = null;
   const readers = new Map<string, AbortController>();
   const listeners = new Set<() => void>();
   const snapshot = (): TogetherState => ({
@@ -105,6 +116,7 @@ export function createTogetherStore(
     you,
     mode,
     error,
+    applied,
   });
   let state = snapshot();
   const emit = () => {
@@ -259,6 +271,18 @@ export function createTogetherStore(
       you = "default";
       mode = "all";
       error = "";
+      applied = null;
+      emit();
+    },
+    /** Shows a comparison in Films (06C). */
+    apply(next: AppliedComparison) {
+      applied = { ...next, keys: uniqueKeys(next.keys).slice(0, MAX_SOURCES) };
+      emit();
+    },
+    /** Films is ordinary again: the chip's ×, Clear all, Reset all, See my watchlist. */
+    clearApplied() {
+      if (!applied) return;
+      applied = null;
       emit();
     },
     /** Whether the reader's own list can be used now; for the default tick and the limit. */

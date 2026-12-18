@@ -24,7 +24,8 @@ import {
   touchTarget,
 } from "@/ui/tokens";
 import { friendKey, publicKey, type CompareResult, type SourceData } from "./comparison";
-import { screeningFilmIds } from "./overlap";
+import { homeFilms, listFilmIds } from "./overlap";
+import { useNow } from "@/films/use-now";
 import { Avatar } from "./parts";
 import { useComparison, useShowComparison, useTogetherStore } from "./together";
 import type { PublicList } from "./together-store";
@@ -59,6 +60,7 @@ export function TogetherSheet({ onClose }: { onClose: () => void }) {
   const comparison = useComparison();
   const show = useShowComparison();
   const { catalogue } = useCatalogue();
+  const now = useNow();
   const { state, accepted, own, youOn, result } = comparison;
   const [adding, setAdding] = useState(false);
   const [input, setInput] = useState("");
@@ -73,9 +75,9 @@ export function TogetherSheet({ onClose }: { onClose: () => void }) {
   const count = useMemo(
     () =>
       result.status === "ready" && catalogue
-        ? screeningFilmIds(catalogue.films, result.slugs).size
+        ? homeFilms(catalogue, listFilmIds(catalogue.films, result.slugs), now).length
         : null,
-    [result, catalogue],
+    [result, catalogue, now],
   );
   const ready = result.status === "ready" && count !== null;
   const add = async () => {
@@ -251,7 +253,11 @@ export function TogetherSheet({ onClose }: { onClose: () => void }) {
           disabled={!ready || !show}
           onPress={() => {
             if (!show || result.status !== "ready") return;
-            show({ keys: comparison.keys, mode: state.mode });
+            show({
+              keys: comparison.keys,
+              mode: state.mode,
+              names: Object.fromEntries(comparison.keys.map((key) => [key, comparison.name(key)])),
+            });
             onClose();
           }}
         />
