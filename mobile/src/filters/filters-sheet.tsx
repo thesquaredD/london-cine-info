@@ -23,6 +23,14 @@ import { NearMePanel } from "@/nearby/near-me-panel";
 import { mobileShortcuts, myCinemasSummary, myCinemasUnavailable } from "@/cinemas/my-cinemas";
 import { CinemaPicker } from "@/cinemas/picker-panel";
 import { useCinemas } from "@/cinemas/provider";
+import {
+  usable,
+  watchlistSetup,
+  watchlistShortcut,
+  type WatchlistAccess,
+} from "@/watchlist/eligibility";
+import { usePersonal } from "@/watchlist/personal";
+import { openWatchlistSetup } from "@/watchlist/setup";
 import { SheetScrollView } from "@/ui/sheet-components";
 import { Text } from "@/ui/text";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
@@ -62,6 +70,19 @@ export function FiltersSheet({
   >("filters");
   const inGroup = panel !== "filters";
   const cinemas = useCinemas();
+  const personal = usePersonal();
+  // A setup handoff (sign-in, Account → Profile) runs once this sheet has fully closed, on
+  // both platforms, so a second sheet or modal never opens over it.
+  const handoff = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      const action = handoff.current;
+      // Two frames let Android's native dialog removal commit first (as AndroidModalHost's
+      // focus restoration does).
+      if (action) requestAnimationFrame(() => requestAnimationFrame(action));
+    },
+    [],
+  );
   // The picker owns its draft; Android Back goes through its cancel so the draft is discarded.
   const pickerCancel = useRef<(() => void) | null>(null);
   const registerPickerCancel = useCallback((cancel: (() => void) | null) => {
@@ -102,8 +123,8 @@ export function FiltersSheet({
   };
 
   const count = useMemo(
-    () => (catalogue ? resultCount(kind, catalogue, state, now) : 0),
-    [kind, catalogue, state, now],
+    () => (catalogue ? resultCount(kind, catalogue, state, now, personal) : 0),
+    [kind, catalogue, state, now, personal],
   );
   // The option counts are the heaviest work in the sheet, so each facet counts its options only
   // while it is open (FacetSection), and React may finish them after the tap has already
@@ -111,30 +132,42 @@ export function FiltersSheet({
   const deferred = useDeferredValue(state);
   const countsFor = useCallback(
     (key: FacetKey) =>
-      catalogue ? optionCounts(kind, catalogue, deferred, now, key) : new Map<string, number>(),
-    [kind, catalogue, deferred, now],
+      catalogue
+        ? optionCounts(kind, catalogue, deferred, now, key, personal)
+        : new Map<string, number>(),
+    [kind, catalogue, deferred, now, personal],
   );
   const decadesFor = useCallback(
-    () => (catalogue ? decadeCounts(kind, catalogue, deferred, now) : []),
-    [kind, catalogue, deferred, now],
+    () => (catalogue ? decadeCounts(kind, catalogue, deferred, now, personal) : []),
+    [kind, catalogue, deferred, now, personal],
   );
-  // MY WATCHLIST waits for plan 03. MY CINEMAS reads the saved set; the mobile adapter keeps it
-  // visible before setup, where it opens the explanation instead of toggling.
+  // The mobile adapters keep MY WATCHLIST and MY CINEMAS visible before setup, where they hand
+  // off to setup instead of toggling. The website's shortcut rules are unchanged.
   const cinemasLoading = !cinemas.hydrated || cinemas.loading;
   const shortcuts = useMemo(
     () =>
-      mobileShortcuts(
-        shortcutItems({
-          account: { user: null, watchlist: null },
-          cinemas: { venues: cinemas.acknowledged, loading: cinemasLoading },
-          state,
-          // The counts only feed each item's `title`, which the app does not show.
-          counts: null,
-        }),
-        cinemasLoading,
+      watchlistShortcut(
+        mobileShortcuts(
+          shortcutItems({
+            account: { user: null, watchlist: null },
+            cinemas: { venues: cinemas.acknowledged, loading: cinemasLoading },
+            state,
+            // The counts only feed each item's `title`, which the app does not show.
+            counts: null,
+          }),
+          cinemasLoading,
+        ),
+        state,
+        personal.watchlist,
       ),
-    [state, cinemas.acknowledged, cinemasLoading],
+    [state, cinemas.acknowledged, cinemasLoading, personal],
   );
+  const setupWatchlist = () => {
+    const setup = watchlistSetup(personal.watchlist);
+    if (!setup) return;
+    handoff.current = () => openWatchlistSetup(setup);
+    close();
+  };
 
   if (panel === "picker" && catalogue)
     return (
@@ -300,10 +333,26 @@ export function FiltersSheet({
                   ? change(item.changes)
                   : item.id === "cinemas"
                     ? setPanel("cinemas")
-                    : undefined
+                    : item.id === "watchlist"
+                      ? setupWatchlist()
+                      : undefined
               }
               onNearby={() => setPanel("nearby")}
             />
+            {state.watchlist ? (
+              <MyCinemasContext
+                summary={watchlistSummary(personal.watchlist)}
+                action={
+                  watchlistSetup(personal.watchlist) === "sign-in"
+                    ? "Sign in"
+                    : watchlistSetup(personal.watchlist)
+                      ? "Open Account"
+                      : undefined
+                }
+                disabled={false}
+                onPress={setupWatchlist}
+              />
+            ) : null}
             {state.myCinemas && catalogue ? (
               <MyCinemasContext
                 summary={
@@ -470,7 +519,10 @@ function QuickFilters({
   );
 }
 
-/** "My cinemas · 2 cinemas" with Edit cinemas, under the quick filters while it is on. */
+/**
+ * "My cinemas · 2 cinemas" with Edit cinemas, or "My watchlist · 12 films showing", under the
+ * quick filters while either is on.
+ */
 function MyCinemasContext({
   summary,
   action,
@@ -478,7 +530,7 @@ function MyCinemasContext({
   onPress,
 }: {
   summary: string;
-  action: string;
+  action?: string;
   disabled: boolean;
   onPress: () => void;
 }) {
@@ -487,19 +539,42 @@ function MyCinemasContext({
       <Text size={2} tone="muted" style={styles.cinemaSummary}>
         {summary}
       </Text>
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityState={{ disabled }}
-        style={styles.textButton}
-      >
-        <Text size={2} tone="brass">
-          {action}
-        </Text>
-      </Pressable>
+      {action ? (
+        <Pressable
+          onPress={onPress}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityState={{ disabled }}
+          style={styles.textButton}
+        >
+          <Text size={2} tone="brass">
+            {action}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
+}
+
+/** The Filters root line while My watchlist is on. */
+function watchlistSummary(access: WatchlistAccess): string {
+  const films = (count: number) => `${count} ${count === 1 ? "film" : "films"}`;
+  if (usable(access))
+    return access.status === "stale" && access.updating
+      ? `My watchlist · ${films(access.showing)} showing · updating`
+      : `My watchlist · ${films(access.showing)} showing`;
+  switch (access.status) {
+    case "loading":
+      return "My watchlist · loading…";
+    case "needsSignIn":
+      return "My watchlist · sign in to use it";
+    case "needsConnection":
+      return "My watchlist · Letterboxd not connected";
+    case "needsImport":
+      return access.updating ? "My watchlist · importing…" : "My watchlist · not imported yet";
+    case "failed":
+      return "My watchlist · import failed";
+  }
 }
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {

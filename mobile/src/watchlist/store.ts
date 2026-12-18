@@ -148,6 +148,9 @@ const cancelled = (failure: unknown) => failure instanceof Error && failure.name
 const message = (failure: unknown, fallback: string) =>
   failure instanceof Error && failure.message ? failure.message : fallback;
 
+const sameSlugs = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((slug, index) => slug === b[index]);
+
 export function createWatchlistStore(clock: { now: () => number } = { now: Date.now }) {
   let account: WatchlistAccount | null = null;
   /** Changes on every identity change; late work from an older epoch is discarded. */
@@ -246,14 +249,23 @@ export function createWatchlistStore(clock: { now: () => number } = { now: Date.
     }
     stale = next.stale;
     // The server keeps one list per account; it is authoritative for the current username.
+    // An unchanged list keeps its object (and frozen slugs), so a routine status read does not
+    // give plan 03's filters and counts a new revision to recompute.
+    const previous = list;
     list =
       me.username && next.fetchedAt !== null
-        ? {
-            key,
-            slugs: Object.freeze([...next.slugs]),
-            fetchedAt: next.fetchedAt,
-            count: next.count,
-          }
+        ? previous &&
+          previous.key === key &&
+          previous.fetchedAt === next.fetchedAt &&
+          previous.count === next.count &&
+          sameSlugs(previous.slugs, next.slugs)
+          ? previous
+          : {
+              key,
+              slugs: Object.freeze([...next.slugs]),
+              fetchedAt: next.fetchedAt,
+              count: next.count,
+            }
         : null;
     loaded = true;
   };

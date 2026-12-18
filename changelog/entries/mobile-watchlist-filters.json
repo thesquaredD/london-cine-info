@@ -1,0 +1,8 @@
+{
+  "id": "mobile-watchlist-filters",
+  "type": "added",
+  "title": "Your Letterboxd watchlist in the phone app",
+  "body": "Films on your Letterboxd watchlist carry a small ribbon while you browse, and My watchlist in Filters shows only those films. See my watchlist in Account opens them in Films.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

@@ -2,19 +2,32 @@ import type { ReactElement } from "react";
 import { useCatalogue } from "@/catalogue/provider";
 import { useView, useViewStore } from "@/films/view-context";
 import { Notice } from "@/ui/notice";
+import { WatchlistEmpty } from "@/watchlist/list-states";
+import { watchlistUnavailable, usable } from "@/watchlist/eligibility";
+import { usePersonal } from "@/watchlist/personal";
 import { useCinemas } from "./provider";
 import { myCinemasUnavailable } from "./my-cinemas";
 
 /**
- * A list's empty state. My cinemas with no cinemas explains itself instead of reading as "no
- * matches", and never falls back to every cinema.
+ * A list's empty state. My watchlist and My cinemas explain themselves instead of reading as
+ * "no matches", and never fall back to every film or every cinema. A watchlist that needs
+ * setup comes first; then My cinemas; then the watchlist's own recovery (nothing showing,
+ * nothing matching the other filters).
  */
 export function ListEmpty({ fallback }: { fallback: ReactElement }) {
   const state = useView();
   const store = useViewStore();
   const cinemas = useCinemas();
+  const personal = usePersonal();
   const { catalogue } = useCatalogue();
-  if (!catalogue || !myCinemasUnavailable(state, catalogue.meta)) return fallback;
+  if (!catalogue) return fallback;
+  if (watchlistUnavailable(state, personal)) return <WatchlistEmpty access={personal.watchlist} />;
+  if (!myCinemasUnavailable(state, catalogue.meta))
+    return state.watchlist && usable(personal.watchlist) ? (
+      <WatchlistEmpty access={personal.watchlist} />
+    ) : (
+      fallback
+    );
   if (!cinemas.hydrated || cinemas.loading) return <Notice title="Loading your cinemas…" />;
   const unlisted = !!state.filters.venue?.length;
   return (

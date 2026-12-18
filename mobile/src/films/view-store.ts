@@ -55,6 +55,7 @@ export function createViewStore(
 ) {
   let state = { ...initial, ...fixed };
   const listeners = new Set<() => void>();
+  const resetListeners = new Set<() => void>();
   const set = (next: ViewState) => {
     state = { ...next, ...fixed };
     for (const listener of listeners) listener();
@@ -77,6 +78,20 @@ export function createViewStore(
     setCollection(path: string) {
       if (path === state.path) return;
       set({ ...state, path, ...defaultSort(path), sortExplicit: undefined, page: 1 });
+    },
+    /**
+     * Replaces the whole state from a navigation command (See my watchlist; plan 06's
+     * comparisons) and asks the list to start again at its first result.
+     */
+    reset(next: ViewState) {
+      set(next);
+      for (const listener of resetListeners) listener();
+    },
+    onReset(listener: () => void) {
+      resetListeners.add(listener);
+      return () => {
+        resetListeners.delete(listener);
+      };
     },
     setSearch(search: string) {
       set({ ...state, search, page: 1 });

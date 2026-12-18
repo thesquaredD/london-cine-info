@@ -26,10 +26,12 @@ The requirements interview of 18 December 2026 is recorded in the
 acceptance criteria and device evidence for each item. Execute those plans in this order:
 
 1. Letterboxd connection, import status and manual refresh using the existing API. Done in
-   01A and 01B (see "Letterboxd connection" below); See my watchlist waits for item 3.
+   01A and 01B (see "Letterboxd connection" below).
 2. My cinemas: guest storage, one-time account merge and versioned saves. Done in 02A and
    02B (see "My cinemas" below); iOS runtime and physical-phone checks remain.
-3. Watchlist filters and markers in Films, including real import/error states.
+3. Watchlist filters and markers in Films, including real import/error states. Done in plan 03
+   (see "My watchlist" below); iOS runtime, TalkBack/VoiceOver and a real Letterboxd import
+   remain.
 4. Account → Calendar: save/remove screenings, phone calendar and ICS export.
 5. Display preferences and analytics consent (off by default).
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
@@ -211,8 +213,8 @@ export does not verify these runtime behaviours.
   seconds only while an import is queued or running, Profile is focused and the app is in the
   foreground.
 - `useWatchlistSnapshot()` gives plan 03 a signed-out/loading/disconnected/not-imported/ready/
-  error snapshot. See my watchlist stays disabled with a short explanation until plan 03
-  registers the Films command with `useRegisterSeeMyWatchlist`.
+  error snapshot. See my watchlist runs the Films command plan 03 registers with
+  `useRegisterSeeMyWatchlist`; it is disabled only while no list has been imported.
 
 Checked on the Android 14 emulator against local Functions/D1 (Expo Go): save and queue, the
 cooldown 429 after a saved username change, Refresh, change and disconnect, polling start/stop
@@ -272,6 +274,53 @@ location provider, so a balanced-accuracy read only resolves once Google Play se
 recent GPS fix; the same is true of Near me. Still pending: iOS runtime (ActionSheetIOS conflict
 sheet, formSheet layout, permission prompt), VoiceOver and TalkBack passes, physical phones,
 and release-build timings of the picker.
+
+## My watchlist (plan 03)
+
+- `src/watchlist/eligibility.ts` is the pure adapter. `watchlistAccess` reads 01B's snapshot
+  against the catalogue: ready, stale (the last good list while an import runs, or a list the
+  server marks stale), needs sign-in, loading, needs connection, needs import and failed.
+  Films match by their Letterboxd URL's slug only (`letterboxdSlug`), indexed once per
+  catalogue. An empty successful import is ready with no films; every other state makes a
+  selected My watchlist show setup, never every film.
+- `src/watchlist/personal.tsx`'s `usePersonal()` returns a `Personal` object whose identity is
+  the personal-data revision. `filters/results.ts` takes it in every list, count, option-count
+  and decade function and in its cache key, so a finished import recounts with the same
+  ViewState. With My watchlist on, films and event occurrences are restricted to eligible film
+  IDs before core's selectors (restricting events first keeps core's missing-film fallback
+  out). Radar's entries are qualified on the whole catalogue and only then restricted.
+  `currentSnapshot` reads the store only for the session's current user and authentication
+  generation, so the render before the provider hands over a new identity never shows the
+  previous reader's list; an unchanged list keeps its object across status reads, so polling
+  does not recount.
+- Markers: `WatchlistRibbon` (`src/watchlist/marker.tsx`, board "03 · Watchlist markers") is a
+  brass ribbon on the poster's top corner in List, Posters, Radar and Events rows, and the
+  detail page says "On your watchlist". It follows the reader's own list whether or not the
+  filter is on, and its accessible text is part of the row's label. Signing out removes it.
+- Filters: MY WATCHLIST is always shown (`watchlistShortcut`, before My cinemas; the website's
+  `shortcutItems` is unchanged). With a usable list it toggles; while on it always toggles off;
+  otherwise it closes the sheet and then opens sign-in (guest) or Account → Profile (signed in),
+  once the sheet has fully closed, so sheets never stack. While it is on, the root shows
+  "My watchlist · N films showing" or its setup state with Sign in / Open Account.
+- Lists explain an unusable or empty result (`src/watchlist/list-states.tsx`): sign in, connect,
+  importing, not imported, import failed, an empty list, nothing on the list showing now, and
+  nothing matching the other filters (Show all my watchlist films). Each offers Turn off My
+  watchlist; none disconnects Letterboxd. A banner says when the list is the last import.
+- See my watchlist (`src/watchlist/command.ts`, `command-host.tsx`) resets only the Films home
+  store through `filmsHomeReset` (search and every other filter cleared, sort and List/Posters
+  kept, page 1, path `/`), returns the Films stack to its list (`router.dismissTo("/films")`)
+  and scrolls it to the top (`ViewStore.reset`/`useScrollToTopOnReset`, also used by Events and
+  Radar for the recovery actions). Plan 06 passes its comparison
+  constraint to the same reset.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1 with list rows edited
+in `watchlist_items`/`watchlist_sync` (local development never runs an import): markers in List
+and Posters, the Filters shortcut and counts, results, zero matches, importing with the last
+list, an import completing without a ViewState change, failed with no list, an empty import,
+nothing showing, not connected, signed out with the filter still on, the setup handoffs and
+Cancel, See my watchlist from an open film detail, a Discover category filtered on its own, and
+1.6× text. Still pending: iOS runtime (the formSheet closing before a setup handoff, See my watchlist),
+TalkBack/VoiceOver reading of the ribbon label, physical phones and a real Letterboxd import.
 
 ## Catalogue loading (plan section B)
 

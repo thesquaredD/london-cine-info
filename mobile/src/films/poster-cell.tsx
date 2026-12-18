@@ -7,6 +7,7 @@ import { LinkPressable } from "@/ui/link-pressable";
 import { Poster } from "@/ui/poster";
 import { Text } from "@/ui/text";
 import { colors, space } from "@/ui/tokens";
+import { ON_WATCHLIST, WatchlistRibbon } from "@/watchlist/marker";
 import { DetailLink, ZoomSource } from "./detail-link";
 import { GRID, gridInset } from "./morph";
 
@@ -22,6 +23,7 @@ export const PosterCell = memo(function PosterCell({
   titleMode,
   href,
   canOpen,
+  marked,
 }: {
   film: Film;
   column: number;
@@ -29,6 +31,8 @@ export const PosterCell = memo(function PosterCell({
   titleMode: TitleMode;
   href: Href;
   canOpen?: () => boolean;
+  /** On the reader's own watchlist: the brass ribbon in the poster's corner. */
+  marked?: boolean;
 }) {
   const title = displayTitle(film, titleMode);
   const height = posterWidth * 1.5;
@@ -37,7 +41,9 @@ export const PosterCell = memo(function PosterCell({
       <DetailLink href={href} canOpen={canOpen}>
         <LinkPressable
           accessibilityRole="button"
-          accessibilityLabel={[title, film.ye].filter(Boolean).join(", ")}
+          accessibilityLabel={[title, film.ye, marked ? ON_WATCHLIST : null]
+            .filter(Boolean)
+            .join(", ")}
           accessibilityHint="Opens the film's screenings"
           style={{ width: posterWidth, height }}
           pressedStyle={styles.pressed}
@@ -57,6 +63,7 @@ export const PosterCell = memo(function PosterCell({
               ) : null}
             </View>
           )}
+          {marked ? <WatchlistRibbon size="poster" /> : null}
         </LinkPressable>
       </DetailLink>
     </View>

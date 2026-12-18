@@ -7,6 +7,7 @@ import { LinkPressable } from "@/ui/link-pressable";
 import { Poster } from "@/ui/poster";
 import { Text } from "@/ui/text";
 import { colors, space, thumbnail } from "@/ui/tokens";
+import { ON_WATCHLIST, WatchlistRibbon } from "@/watchlist/marker";
 import { DetailLink, ZoomSource } from "./detail-link";
 import type { NextScreening } from "./present";
 
@@ -25,6 +26,8 @@ export type FilmRowProps = {
   canOpen?: () => boolean;
   /** The morph overlay draws the row's text without its poster. */
   posterHidden?: boolean;
+  /** On the reader's own watchlist: the brass ribbon on the thumbnail. */
+  marked?: boolean;
 };
 
 /**
@@ -46,12 +49,14 @@ export const FilmRow = memo(function FilmRow({
   href,
   canOpen,
   posterHidden,
+  marked,
 }: FilmRowProps) {
   const title = displayTitle(film, titleMode);
   const original = titleMode === "both" && film.o_ti && film.o_ti !== film.ti ? film.o_ti : null;
   const label = [
     title,
     original,
+    marked ? ON_WATCHLIST : null,
     director,
     note,
     next ? `Next: ${next.when}, ${next.where}` : null,
@@ -68,13 +73,14 @@ export const FilmRow = memo(function FilmRow({
       style={styles.row}
       pressedStyle={styles.pressed}
     >
-      {posterHidden ? (
-        <View style={thumbnail} />
-      ) : (
-        <ZoomSource>
-          <Poster film={film} width={thumbnail.width} height={thumbnail.height} />
-        </ZoomSource>
-      )}
+      <View style={thumbnail}>
+        {posterHidden ? null : (
+          <ZoomSource>
+            <Poster film={film} width={thumbnail.width} height={thumbnail.height} />
+          </ZoomSource>
+        )}
+        {marked && !posterHidden ? <WatchlistRibbon /> : null}
+      </View>
       <View style={styles.text}>
         <Text size={5} numberOfLines={2}>
           {title}

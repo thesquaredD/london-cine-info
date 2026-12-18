@@ -11,6 +11,7 @@ import { SessionProvider } from "@/session/provider";
 import { WatchlistProvider } from "@/watchlist/provider";
 import { CinemasProvider } from "@/cinemas/provider";
 import { MyCinemasSync } from "@/cinemas/sync";
+import { SeeMyWatchlistCommand } from "@/watchlist/command-host";
 import { headerOptions } from "@/ui/header";
 
 // Expo Router 58 makes native stack headers transparent on iOS 26 and later, with the content
@@ -43,6 +44,7 @@ export default function RootLayout() {
               <CatalogueProvider>
                 <ViewStoresProvider>
                   <MyCinemasSync />
+                  <SeeMyWatchlistCommand />
                   <AndroidFiltersProvider>
                     <StatusBar style="light" />
                     <Stack

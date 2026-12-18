@@ -1,8 +1,8 @@
 import { useListRoute } from "@/navigation/list-route";
 import { DiscoverySections } from "@/discovery/sections";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { formatDate } from "@readograph/core/catalogue";
 import { groupEvents } from "@readograph/core/event-view";
 import { DEFAULT_DISPLAY, displayTitle } from "@readograph/core/display";
@@ -14,7 +14,7 @@ import { LinkPressable } from "@/ui/link-pressable";
 import { ResultsBar } from "@/films/discovery-bar";
 import { bookingLabel } from "@/films/present";
 import { useNow } from "@/films/use-now";
-import { useView } from "@/films/view-context";
+import { useView, useScrollToTopOnReset } from "@/films/view-context";
 import { eventResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
@@ -23,6 +23,9 @@ import { openLink } from "@/ui/open-link";
 import { Text } from "@/ui/text";
 import { Poster } from "@/ui/poster";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
+import { WatchlistBanner } from "@/watchlist/list-states";
+import { ON_WATCHLIST, WatchlistRibbon } from "@/watchlist/marker";
+import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 
 type Item =
   | { type: "day"; key: string; date: string; count: number }
@@ -38,9 +41,14 @@ export default function EventsScreen() {
   const catalogueStore = useCatalogueStore();
   const state = useView();
   const now = useNow();
+  const listRef = useRef<FlashListRef<Item>>(null);
+  // Turn off My watchlist and Show all my watchlist films start again at the first result.
+  useScrollToTopOnReset(listRef);
+  const personal = usePersonal();
+  const marks = watchlistMarks(personal.watchlist);
   const events = useMemo(
-    () => (catalogue ? eventResults(catalogue, state, now) : []),
-    [catalogue, state, now],
+    () => (catalogue ? eventResults(catalogue, state, now, personal) : []),
+    [catalogue, state, now, personal],
   );
   const items = useMemo(
     () =>
@@ -71,6 +79,7 @@ export default function EventsScreen() {
       {error ? (
         <Banner>Showing saved listings. They will update when you are back online.</Banner>
       ) : null}
+      <WatchlistBanner />
       <Text size={2} tone="muted" style={styles.note}>
         Special cinema experiences, in London date order. Formats alone are listed in Radar.
       </Text>
@@ -82,6 +91,7 @@ export default function EventsScreen() {
     <View style={styles.screen}>
       <DiscoverySections />
       <FlashList
+        ref={listRef}
         data={items}
         keyExtractor={(item) => item.key}
         getItemType={(item) => item.type}
@@ -101,6 +111,7 @@ export default function EventsScreen() {
         }
         refreshing={refreshing}
         onRefresh={() => void catalogueStore.refresh()}
+        extraData={marks}
         renderItem={({ item }) =>
           item.type === "day" ? (
             <View style={styles.day} accessible accessibilityRole="header">
@@ -114,6 +125,7 @@ export default function EventsScreen() {
               event={item.event}
               film={films.get(item.event.filmId)}
               meta={catalogue.meta}
+              marked={!!marks?.has(item.event.filmId)}
             />
           )
         }
@@ -126,10 +138,12 @@ const EventRow = memo(function EventRow({
   event,
   film,
   meta,
+  marked,
 }: {
   event: EventOccurrence;
   film: Film | undefined;
   meta: DataMeta;
+  marked: boolean;
 }) {
   const route = useListRoute();
   const venue = meta.venues.find((item) => item.id === event.venue);
@@ -141,7 +155,16 @@ const EventRow = memo(function EventRow({
   const label = bookingLabel(event);
   return (
     <View style={styles.event}>
-      {film ? <Poster film={film} width={48} height={72} /> : null}
+      {film ? (
+        <View
+          accessible={marked}
+          accessibilityLabel={marked ? ON_WATCHLIST : undefined}
+          importantForAccessibility={marked ? "yes" : "no-hide-descendants"}
+        >
+          <Poster film={film} width={48} height={72} />
+          {marked ? <WatchlistRibbon /> : null}
+        </View>
+      ) : null}
       <View style={styles.eventText}>
         <Text size={4} tone="brass" weight="medium">
           {event.localTime}
