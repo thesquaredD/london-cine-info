@@ -27,6 +27,8 @@ import {
 } from "@/films/present";
 import { ZoomTarget } from "@/films/detail-link";
 import { useView } from "@/films/view-context";
+import { bookingEvent } from "@/analytics/client";
+import { analytics } from "@/analytics/instance";
 import { titleLines } from "@/display/display";
 import { useViewDisplay } from "@/display/provider";
 import { ON_WATCHLIST } from "@/watchlist/marker";
@@ -86,6 +88,17 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
   const [attempt, setAttempt] = useState(0);
   // The reader's own list, the same membership the list rows mark.
   const marked = !!watchlistMarks(usePersonal().watchlist)?.has(film.id);
+
+  // Recorded only after an opt-in (plan 05C); the film's catalogue ID and the list it came from.
+  useEffect(() => {
+    analytics.capture("film_opened", {
+      film_id: film.id,
+      path: state.path,
+      on_watchlist: marked,
+      watchlist: !!state.watchlist,
+    });
+    // Once per film opened, not again when the watchlist or filters change.
+  }, [film.id]);
 
   useEffect(() => {
     let active = true;
@@ -246,6 +259,7 @@ function ScreeningLine({
 }) {
   const label = bookingLabel(row);
   const venue = place?.name ?? row.venue;
+  const state = useView();
   const input = useMemo(
     () => calendarInput({ id: film.id, title: film.ti, runtime: film.ru }, row, place),
     [film.id, film.ti, film.ru, row, place],
@@ -265,7 +279,17 @@ function ScreeningLine({
           ) : null}
         </View>
         <Pressable
-          onPress={() => void openLink(row.bookingUrl)}
+          onPress={() => {
+            analytics.capture(bookingEvent(label), {
+              film_id: film.id,
+              venue_id: row.venue,
+              sold_out: row.soldOut,
+              booking_fallback: row.bookingFallback,
+              path: state.path,
+              watchlist: !!state.watchlist,
+            });
+            void openLink(row.bookingUrl);
+          }}
           accessibilityRole="link"
           accessibilityLabel={`${label === "Book" ? "Book" : "Screening details for"} ${film.ti} at ${venue} ${row.localTime}`}
           style={({ pressed }) => [

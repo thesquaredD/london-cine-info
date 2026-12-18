@@ -9,6 +9,7 @@ import {
 import { AppState } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { SITE_ORIGIN } from "@readograph/core/site";
+import { consent } from "@/analytics/instance";
 import { createAccountApi } from "./api";
 import { createSessionStore, type SessionStore } from "./store";
 
@@ -22,6 +23,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         __DEV__ && process.env.EXPO_PUBLIC_ACCOUNT_API_URL
           ? process.env.EXPO_PUBLIC_ACCOUNT_API_URL
           : SITE_ORIGIN,
+        fetch,
+        // Read on every request: "1" only after a saved opt-in (plan 05C).
+        () => consent.header(),
       ),
       {
         read: () => SecureStore.getItemAsync(SESSION_KEY),

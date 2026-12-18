@@ -19,6 +19,7 @@ import { PosterCell } from "@/films/poster-cell";
 import { directorLine, nextScreening } from "@/films/present";
 import { listRating } from "@/display/display";
 import { useViewDisplay } from "@/display/provider";
+import { analytics } from "@/analytics/instance";
 import { filmCount, gridColumns, listItems, type ListItem } from "@/films/rows";
 import { SortMenu } from "@/films/sort-menu";
 import { useMorph } from "@/films/use-morph";
@@ -133,7 +134,14 @@ export default function FilmsScreen() {
           <SortMenu state={state} onSort={view.sortBy} />
         </View>
         {allowed ? (
-          <ViewSwitch view={layout} onChange={(next) => void morph.toggle(layout, next)} />
+          <ViewSwitch
+            view={layout}
+            onChange={(next) => {
+              if (next !== layout)
+                analytics.capture("film_view_changed", { view: next, path: state.path });
+              void morph.toggle(layout, next);
+            }}
+          />
         ) : null}
       </ResultsBar>
       {state.path === "/calendar" ? (

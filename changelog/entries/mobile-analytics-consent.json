@@ -1,0 +1,8 @@
+{
+  "id": "mobile-analytics-consent",
+  "type": "added",
+  "title": "Usage analytics in the phone app are off until you turn them on",
+  "body": "The app shares no usage analytics unless you turn on Share usage analytics in Account → Settings. You can turn it off again at any time.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

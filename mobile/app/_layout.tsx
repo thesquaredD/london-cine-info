@@ -16,6 +16,7 @@ import { SeeMyWatchlistCommand } from "@/watchlist/command-host";
 import { headerOptions } from "@/ui/header";
 import { DisplayProvider } from "@/display/provider";
 import { EmailSettingsProvider } from "@/settings/email-provider";
+import { AnalyticsSession } from "@/analytics/provider";
 
 // Expo Router 58 makes native stack headers transparent on iOS 26 and later, with the content
 // drawn underneath and the system's fonts. The approved design has an opaque header in the
@@ -42,6 +43,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <SessionProvider>
+          <AnalyticsSession />
           <WatchlistProvider>
             <CinemasProvider>
               <CalendarProvider>
