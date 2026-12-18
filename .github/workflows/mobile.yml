@@ -1,0 +1,45 @@
+name: Mobile compatibility
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "packages/core/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile.yml"
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "packages/core/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Typecheck, lint, unit tests and website checks remain in the existing CI workflow.
+      - name: Check native dependency compatibility
+        working-directory: mobile
+        run: npx --yes expo-doctor
+      - name: Export iOS bundle
+        working-directory: mobile
+        run: npx expo export --platform ios --output-dir dist/ios
+      - name: Export Android bundle
+        working-directory: mobile
+        run: npx expo export --platform android --output-dir dist/android
