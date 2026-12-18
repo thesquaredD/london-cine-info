@@ -1,0 +1,8 @@
+{
+  "id": "mobile-sdk-ci",
+  "type": "improved",
+  "title": "Align mobile native dependencies and add compatibility checks",
+  "body": "Align SDK 58 dependencies and verify native dependency compatibility and platform bundles in CI.",
+  "visibility": "internal",
+  "reason": "Dependency maintenance and CI only; no new user-facing feature or release."
+}
