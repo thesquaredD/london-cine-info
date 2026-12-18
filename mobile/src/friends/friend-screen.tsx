@@ -170,6 +170,7 @@ export function FriendScreen() {
 function SharedUnavailable({ friend, list }: { friend: Friend; list: FriendList | undefined }) {
   const store = useFriendsStore();
   const { watchlist: own } = usePersonal();
+  const { catalogue } = useCatalogue();
   if (!friend.letterboxdUsername || friend.fetchedAt === null)
     return (
       <Notice
@@ -187,6 +188,9 @@ function SharedUnavailable({ friend, list }: { friend: Friend; list: FriendList 
     );
   if (list?.status !== "ready") return <Notice title="Loading their watchlist…" />;
   if (own.status === "loading") return <Notice title="Loading your watchlist…" />;
+  if (own.status === "failed")
+    return <Notice title="Your watchlist could not be loaded" body={own.message} />;
+  if (!catalogue) return <Notice title="Loading films…" />;
   return (
     <Notice
       title="Connect your watchlist to compare"

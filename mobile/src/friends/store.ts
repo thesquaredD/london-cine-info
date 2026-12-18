@@ -98,6 +98,8 @@ export function createFriendsStore() {
   let lists: Map<string, FriendList> = new Map();
   let listsRevision = 0;
   let busy = "";
+  /** Counts mutations, so a finished one never clears the flag of the one after it. */
+  let mutation = 0;
   let actionError = "";
   let retryAt: number | null = null;
   let notice = "";
@@ -260,7 +262,8 @@ export function createFriendsStore() {
   ) => {
     const target = account;
     if (!target || busy) return false;
-    const current = epoch;
+    const current = epoch,
+      mine = ++mutation;
     busy = `${kind}:${id}`;
     actionError = "";
     retryAt = null;
@@ -273,8 +276,10 @@ export function createFriendsStore() {
       busy = "";
       // The response confirms the change; the list is read again so the screen shows what the
       // service now holds (another phone or the website may have changed it too).
+      const before = read;
       const refreshed = await load();
-      if (current === epoch && !refreshed && !readError)
+      // A newer read (a focus refresh) superseding this one is not a failure.
+      if (current === epoch && !refreshed && !readError && read === before + 1)
         readError = "Friends could not be loaded. Please try again.";
       return current === epoch;
     } catch (failure) {
@@ -291,7 +296,7 @@ export function createFriendsStore() {
         void load();
       return false;
     } finally {
-      if (current === epoch && busy) busy = "";
+      if (current === epoch && mine === mutation && busy) busy = "";
       if (current === epoch) emit();
     }
   };
