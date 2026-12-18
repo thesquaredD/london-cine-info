@@ -601,7 +601,7 @@ checkbox and radio roles, reading a real public Letterboxd list, and physical ph
   decade counts through `personalFilter`, before the core selectors, so the Filters count and
   the list agree; with My watchlist on as well, the two are intersected. A comparison that
   cannot be used gives no films and `ListEmpty` explains it (`friends/comparison-empty.tsx`:
-  Change who's coming, Show all films), never every film. Friends' counts, the friend page
+  Change who's coming, Remove the comparison), never every film. Friends' counts, the friend page
   and the sheet's count use `homeFilms`, the same selectors, so they match the list opened.
 - The chip ("With sam_reads", "With 3 people") comes first in the chip row; tapping it
   reopens the sheet with that comparison ticked, its × and Clear all remove it, and it adds
@@ -614,9 +614,13 @@ Checked on the Android 14 emulator in Expo Go: Show 4 films with You + sam_reads
 badge, 4 films), the chip reopening the sheet with the same ticks, three people On anyone's
 list (8 films) with the Filters sheet showing the same count and My watchlist intersecting
 (6), Reset all clearing it, a friend's See all, a friend removed by them afterwards
-(explained, with Change who's coming and Show all films), Discover unaffected, the chip's ×
+(explained, with Change who's coming and Remove the comparison), Discover unaffected, the chip's ×
 returning to the top, sign-out clearing it, and a guest's public list in Films at 1.6× text.
 Still pending: iOS, screen readers for the split chip (label and × as two buttons), phones.
+Follow-ups from review: the chip does not yet say when a list in the comparison is an older
+copy (a failed re-read or an old import; the sheet says so), and every `usePersonal()` caller
+subscribes to the whole Find a film together store, so public-list progress re-renders
+screens that show no comparison (a cost, not a wrong result).
 
 ## Catalogue loading (plan section B)
 

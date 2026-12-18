@@ -6,13 +6,14 @@ import { useClearComparison, useEditComparison } from "./together";
  * Films home's empty state while it shows a Find a film together comparison (plan 06C): the
  * lists are still loading, one of them cannot be used now (a friend removed, an import gone,
  * a public list that failed), or nothing on them matches the other filters. Each offers a way
- * to change who's coming and a way back to every film; none falls back to every film by itself.
+ * to change who's coming and a way to remove the comparison (other filters stay on, so it does
+ * not promise every film); none falls back to every film by itself.
  */
 export function ComparisonEmpty({ comparison }: { comparison: ComparisonAccess }) {
   const edit = useEditComparison();
   const clear = useClearComparison();
   const change = { label: "Change who's coming", onPress: edit };
-  const off = { label: "Show all films", onPress: clear };
+  const off = { label: "Remove the comparison", onPress: clear };
   if (comparison.status === "loading")
     return <Notice title="Loading watchlists…" secondary={off} />;
   if (comparison.status === "unavailable")

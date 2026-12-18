@@ -51,7 +51,8 @@ export function SearchAndFilters({ scope }: { scope: ViewScopeName }) {
         }
         onApply={store.update}
         onClearAll={() => {
-          clearComparison();
+          // Only Films home shows the comparison; Clear all elsewhere must not remove it.
+          if (comparison) clearComparison();
           if (chips.length) store.update(clearAllChanges(state));
         }}
       />
