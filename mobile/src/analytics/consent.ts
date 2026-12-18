@@ -3,16 +3,24 @@
  * it on: while the stored choice loads, when nothing valid is stored, and whenever the phone
  * cannot read or save the choice. It is independent of the display settings (which reset on
  * every start) and of the account: signing in or out never changes it.
+ *
+ * The stored choice fails safe. Turning analytics off first writes an "off pending" marker,
+ * then the choice; while the marker exists the stored choice counts as off on every start and
+ * the cleanup is retried. Turning it on counts only when the "on" record is written and any
+ * marker removed; otherwise the app rewrites or removes the record, so an "on" the reader never
+ * saw cannot apply after a restart.
  */
 
 /** The AsyncStorage key. Only `{"v":1,"enabled":true|false}` counts as a choice. */
 export const CONSENT_STORAGE = "readograph.analytics-consent.v1";
+/** Present while an opt-out has not been confirmed in storage: the choice then counts as off. */
+export const CONSENT_OFF_PENDING = "readograph.analytics-consent.off-pending.v1";
 
+/** Key-value storage (AsyncStorage in the app). */
 export interface ConsentStorage {
-  read(): Promise<string | null>;
-  write(value: string): Promise<void>;
-  /** Used when saving "off" fails, so an earlier "on" cannot come back on the next start. */
-  remove(): Promise<void>;
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string): Promise<void>;
+  remove(key: string): Promise<void>;
 }
 
 export type ConsentState = {
@@ -22,11 +30,17 @@ export type ConsentState = {
   enabled: boolean;
   /** The reader has made a choice that was saved (on or off). */
   chosen: boolean;
-  /** Set when the phone could not read or save the choice; collection is then off. */
-  failure: "" | "read" | "write";
+  /**
+   * Set when the phone could not read or save the choice; collection is then off. "write-off":
+   * an opt-out could not be stored at all, so an earlier opt-in may apply after a restart.
+   */
+  failure: "" | "read" | "write" | "write-off";
   /** A save is in progress. */
   saving: boolean;
 };
+
+const OFF = JSON.stringify({ v: 1, enabled: false });
+const ON = JSON.stringify({ v: 1, enabled: true });
 
 export function parseConsent(raw: string | null): boolean | null {
   if (!raw) return null;
@@ -37,6 +51,15 @@ export function parseConsent(raw: string | null): boolean | null {
     return null;
   }
 }
+
+const attempt = async (work: () => Promise<void>) => {
+  try {
+    await work();
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export function createConsentStore(storage: ConsentStorage) {
   let state: ConsentState = {
@@ -54,6 +77,11 @@ export function createConsentStore(storage: ConsentStorage) {
     state = { ...state, ...change };
     listeners.forEach((listener) => listener());
   };
+  /** Makes storage say "off"; true when the record can no longer apply "on". */
+  const storeOff = async () =>
+    (await attempt(() => storage.set(CONSENT_STORAGE, OFF))) ||
+    (await attempt(() => storage.remove(CONSENT_STORAGE)));
+
   return {
     getState: () => state,
     subscribe(listener: () => void) {
@@ -67,8 +95,18 @@ export function createConsentStore(storage: ConsentStorage) {
       loading ??= (async () => {
         const started = revision;
         try {
-          const stored = parseConsent(await storage.read());
+          const [pending, raw] = await Promise.all([
+            storage.get(CONSENT_OFF_PENDING),
+            storage.get(CONSENT_STORAGE),
+          ]);
           if (started !== revision) return;
+          if (pending !== null) {
+            // An opt-out that was not confirmed: it is off, and storage is cleaned up again.
+            update({ hydrated: true, enabled: false, chosen: true });
+            if (await storeOff()) await attempt(() => storage.remove(CONSENT_OFF_PENDING));
+            return;
+          }
+          const stored = parseConsent(raw);
           update({ hydrated: true, enabled: stored === true, chosen: stored !== null });
         } catch {
           if (started !== revision) return;
@@ -79,8 +117,8 @@ export function createConsentStore(storage: ConsentStorage) {
     },
     /**
      * Saves an explicit choice. Turning analytics off takes effect at once, before the save,
-     * and stays off if the save fails. Turning it on takes effect only after the save succeeds.
-     * Returns whether the choice was saved.
+     * and stays off whatever happens to the save. Turning it on takes effect only after the
+     * choice is saved. Returns whether the choice was saved.
      */
     async setEnabled(enabled: boolean): Promise<boolean> {
       const current = ++revision;
@@ -90,22 +128,33 @@ export function createConsentStore(storage: ConsentStorage) {
         failure: "",
         ...(enabled ? {} : { enabled: false }),
       });
-      try {
-        await storage.write(JSON.stringify({ v: 1, enabled }));
-        if (current !== revision) return false;
-        update({ enabled, chosen: true, saving: false });
-        return true;
-      } catch {
-        if (!enabled)
-          await storage.remove().catch(() => {
-            /* Still off for this process; the Settings message asks the reader to retry. */
-          });
-        if (current !== revision) return false;
-        update({ enabled: false, saving: false, failure: "write" });
-        return false;
+      let saved: boolean;
+      if (enabled) {
+        saved =
+          (await attempt(() => storage.set(CONSENT_STORAGE, ON))) &&
+          (await attempt(() => storage.remove(CONSENT_OFF_PENDING)));
+        // A failed opt-in must not leave an "on" record (a write can fail after it landed).
+        if (!saved) await storeOff();
+      } else {
+        const marked = await attempt(() => storage.set(CONSENT_OFF_PENDING, "1"));
+        const off = await storeOff();
+        if (off && marked) await attempt(() => storage.remove(CONSENT_OFF_PENDING));
+        // With the marker written, the next start treats the choice as off even if the record
+        // could not be changed, so the opt-out is still honoured.
+        saved = off || marked;
       }
+      if (current !== revision) return false;
+      update(
+        saved
+          ? { enabled, chosen: true, saving: false }
+          : { enabled: false, saving: false, failure: enabled ? "write" : "write-off" },
+      );
+      return saved;
     },
-    /** The header every account request carries: "1" only after a saved opt-in. */
+    /**
+     * This choice as an `X-Analytics-Enabled` value. Account requests do not use it yet: see
+     * `accountAnalyticsHeader` in `account-header.ts`.
+     */
     header(): { "X-Analytics-Enabled": "0" | "1" } {
       return { "X-Analytics-Enabled": state.hydrated && state.enabled ? "1" : "0" };
     },

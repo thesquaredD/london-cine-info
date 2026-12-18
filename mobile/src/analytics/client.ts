@@ -52,7 +52,10 @@ export function createAnalyticsClient(options: AnalyticsClientOptions) {
   let accountKey: string | null = null;
   let queue: Queued[] = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
-  let delivery: AbortController | null = null;
+  /** The generation whose flush is running (one at a time; opting out starts a new one). */
+  let delivering: number | null = null;
+  /** The request being sent, so opting out can cancel it. */
+  let inflight: AbortController | null = null;
   let generation = 0;
 
   const allowed = () => {
@@ -68,8 +71,8 @@ export function createAnalyticsClient(options: AnalyticsClientOptions) {
     generation++;
     queue = [];
     cancelTimer();
-    delivery?.abort();
-    delivery = null;
+    inflight?.abort();
+    inflight = null;
   };
   const resetIdentity = () => {
     purge();
@@ -78,16 +81,18 @@ export function createAnalyticsClient(options: AnalyticsClientOptions) {
 
   const flush = async () => {
     cancelTimer();
-    if (!endpoint || !allowed() || !queue.length || delivery) return;
+    if (!endpoint || !allowed() || !queue.length || delivering === generation) return;
     const current = generation;
     const batch = queue;
     queue = [];
-    const controller = new AbortController();
-    delivery = controller;
-    const timeout = setTimeout(() => controller.abort(), options.timeout ?? 10000);
+    delivering = current;
     try {
       for (const item of batch) {
         if (current !== generation || !allowed()) return;
+        // Each request has its own timeout, so one slow request never drops the rest.
+        const controller = new AbortController();
+        inflight = controller;
+        const timeout = setTimeout(() => controller.abort(), options.timeout ?? 10000);
         try {
           await transport(`${endpoint}/capture/`, {
             method: "POST",
@@ -111,11 +116,13 @@ export function createAnalyticsClient(options: AnalyticsClientOptions) {
           });
         } catch {
           /* A failed or cancelled delivery is dropped; nothing is retried or reported. */
+        } finally {
+          clearTimeout(timeout);
+          if (inflight === controller) inflight = null;
         }
       }
     } finally {
-      clearTimeout(timeout);
-      if (delivery === controller) delivery = null;
+      if (delivering === current) delivering = null;
       if (current === generation && queue.length) schedule();
     }
   };

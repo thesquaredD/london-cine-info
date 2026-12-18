@@ -1,23 +1,36 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAccountApi } from "../session/api";
+import { accountAnalyticsHeader } from "./account-header";
 import { createAnalyticsClient, type AnalyticsTransport } from "./client";
-import { CONSENT_STORAGE, createConsentStore, parseConsent, type ConsentStorage } from "./consent";
+import {
+  CONSENT_OFF_PENDING,
+  CONSENT_STORAGE,
+  createConsentStore,
+  parseConsent,
+  type ConsentStorage,
+} from "./consent";
 
-function memoryStorage(initial: string | null = null) {
-  let value = initial;
+const ON = '{"v":1,"enabled":true}';
+
+/** AsyncStorage in memory; `fail` makes chosen operations throw (optionally after landing). */
+function memoryStorage(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  const fail = { set: new Set<string>(), remove: new Set<string>(), landThenThrow: false };
   const storage = {
-    read: vi.fn(async () => value),
-    write: vi.fn(async (next: string) => {
-      value = next;
+    get: vi.fn(async (key: string) => data.get(key) ?? null),
+    set: vi.fn(async (key: string, value: string) => {
+      if (fail.set.has(key)) {
+        if (fail.landThenThrow) data.set(key, value);
+        throw new Error("storage full");
+      }
+      data.set(key, value);
     }),
-    remove: vi.fn(async () => {
-      value = null;
+    remove: vi.fn(async (key: string) => {
+      if (fail.remove.has(key)) throw new Error("storage busy");
+      data.delete(key);
     }),
-    get value() {
-      return value;
-    },
   };
-  return storage;
+  return { storage, data, fail };
 }
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -26,8 +39,13 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+const restart = async (storage: ConsentStorage) => {
+  const store = createConsentStore(storage);
+  await store.load();
+  return store.getState();
+};
 
-function harness(storage: ConsentStorage = memoryStorage()) {
+function harness(storage: ConsentStorage = memoryStorage().storage) {
   const consent = createConsentStore(storage);
   const sent: { url: string; body: Record<string, unknown> }[] = [];
   const transport = vi.fn<AnalyticsTransport>(async (url, init) => {
@@ -51,122 +69,154 @@ describe("analytics consent", () => {
   it("is off before the stored choice loads, and with nothing valid stored", async () => {
     const slow = deferred<string | null>();
     const consent = createConsentStore({
-      read: () => slow.promise,
-      write: async () => {},
+      get: (key) => (key === CONSENT_STORAGE ? slow.promise : Promise.resolve(null)),
+      set: async () => {},
       remove: async () => {},
     });
     expect(consent.getState()).toMatchObject({ hydrated: false, enabled: false });
-    expect(consent.header()).toEqual({ "X-Analytics-Enabled": "0" });
     const loading = consent.load();
     slow.resolve('{"v":1,"enabled":"yes"}');
     await loading;
     expect(consent.getState()).toMatchObject({ hydrated: true, enabled: false, chosen: false });
     for (const raw of [null, "", "true", "{", '{"enabled":true}', '{"v":2,"enabled":true}'])
       expect(parseConsent(raw)).toBeNull();
-    expect(parseConsent('{"v":1,"enabled":true}')).toBe(true);
+    expect(parseConsent(ON)).toBe(true);
   });
 
   it("persists an explicit opt-in and opt-out, and a new start reads it back", async () => {
-    const storage = memoryStorage();
+    const { storage, data } = memoryStorage();
     const first = createConsentStore(storage);
     await first.load();
     expect(await first.setEnabled(true)).toBe(true);
-    expect(storage.write).toHaveBeenCalledWith(JSON.stringify({ v: 1, enabled: true }));
-    expect(first.header()).toEqual({ "X-Analytics-Enabled": "1" });
-    // Restart: a new store reads the same storage.
-    const second = createConsentStore(storage);
-    expect(second.header()).toEqual({ "X-Analytics-Enabled": "0" });
-    await second.load();
-    expect(second.getState()).toMatchObject({ enabled: true, chosen: true });
-    await second.setEnabled(false);
-    const third = createConsentStore(storage);
-    await third.load();
-    expect(third.getState()).toMatchObject({ enabled: false, chosen: true });
+    expect(data.get(CONSENT_STORAGE)).toBe(ON);
+    expect(await restart(storage)).toMatchObject({ enabled: true, chosen: true });
+    expect(await first.setEnabled(false)).toBe(true);
+    expect(data.has(CONSENT_OFF_PENDING)).toBe(false);
+    expect(await restart(storage)).toMatchObject({ enabled: false, chosen: true });
     expect(CONSENT_STORAGE).toBe("readograph.analytics-consent.v1");
   });
 
-  it("stays off when the phone cannot read or save the choice", async () => {
+  it("stays off when the phone cannot read the choice", async () => {
     const unreadable = createConsentStore({
-      read: async () => {
+      get: async () => {
         throw new Error("disk");
       },
-      write: async () => {},
+      set: async () => {},
       remove: async () => {},
     });
     await unreadable.load();
     expect(unreadable.getState()).toMatchObject({ enabled: false, failure: "read" });
-
-    const unwritable = createConsentStore({
-      read: async () => null,
-      write: async () => {
-        throw new Error("full");
-      },
-      remove: async () => {},
-    });
-    await unwritable.load();
-    expect(await unwritable.setEnabled(true)).toBe(false);
-    expect(unwritable.getState()).toMatchObject({ enabled: false, failure: "write" });
-    expect(unwritable.header()).toEqual({ "X-Analytics-Enabled": "0" });
   });
 
-  it("turns off at once, removes an earlier opt-in if saving off fails", async () => {
-    const storage = memoryStorage('{"v":1,"enabled":true}');
+  it("turns off at once, before the save finishes", async () => {
+    const { storage } = memoryStorage({ [CONSENT_STORAGE]: ON });
     const consent = createConsentStore(storage);
     await consent.load();
-    const write = deferred<void>();
-    storage.write.mockImplementationOnce(() =>
-      write.promise.then(() => Promise.reject(new Error())),
-    );
+    const slow = deferred<void>();
+    storage.set.mockImplementationOnce(() => slow.promise);
     const turningOff = consent.setEnabled(false);
-    expect(consent.header()).toEqual({ "X-Analytics-Enabled": "0" });
-    write.resolve();
-    expect(await turningOff).toBe(false);
-    expect(storage.remove).toHaveBeenCalled();
-    expect(storage.value).toBeNull();
+    expect(consent.getState().enabled).toBe(false);
+    slow.resolve();
+    expect(await turningOff).toBe(true);
+  });
+
+  it("honours an opt-out after a restart even when the record could not be changed", async () => {
+    const { storage, data, fail } = memoryStorage({ [CONSENT_STORAGE]: ON });
+    const consent = createConsentStore(storage);
+    await consent.load();
+    // Neither writing "off" nor removing the record works; only the marker lands.
+    fail.set.add(CONSENT_STORAGE);
+    fail.remove.add(CONSENT_STORAGE);
+    expect(await consent.setEnabled(false)).toBe(true);
+    expect(data.get(CONSENT_STORAGE)).toBe(ON);
+    expect(data.get(CONSENT_OFF_PENDING)).toBe("1");
+    // Next start: off, still. Storage works again, so the cleanup is retried and completes.
+    expect(await restart(storage)).toMatchObject({ enabled: false, chosen: true });
+    fail.set.clear();
+    fail.remove.clear();
+    expect(await restart(storage)).toMatchObject({ enabled: false });
+    expect(data.get(CONSENT_STORAGE)).toBe('{"v":1,"enabled":false}');
+    expect(data.has(CONSENT_OFF_PENDING)).toBe(false);
+  });
+
+  it("reports a failed opt-out only when nothing could record it", async () => {
+    const { storage, fail } = memoryStorage({ [CONSENT_STORAGE]: ON });
+    const consent = createConsentStore(storage);
+    await consent.load();
+    fail.set.add(CONSENT_STORAGE).add(CONSENT_OFF_PENDING);
+    fail.remove.add(CONSENT_STORAGE);
+    expect(await consent.setEnabled(false)).toBe(false);
+    expect(consent.getState()).toMatchObject({ enabled: false, failure: "write-off" });
+  });
+
+  it("never leaves an unseen opt-in behind when saving it fails", async () => {
+    // The write lands but reports a failure: the record is set back to off.
+    const landed = memoryStorage();
+    landed.fail.set.add(CONSENT_STORAGE);
+    landed.fail.landThenThrow = true;
+    const first = createConsentStore(landed.storage);
+    await first.load();
+    expect(await first.setEnabled(true)).toBe(false);
+    expect(first.getState()).toMatchObject({ enabled: false, failure: "write" });
+    expect(await restart(landed.storage)).toMatchObject({ enabled: false });
+
+    // An old opt-out marker that cannot be removed: the opt-in is not honoured, now or later.
+    const marked = memoryStorage({ [CONSENT_OFF_PENDING]: "1" });
+    marked.fail.remove.add(CONSENT_OFF_PENDING);
+    const second = createConsentStore(marked.storage);
+    await second.load();
+    expect(await second.setEnabled(true)).toBe(false);
+    expect(second.getState().enabled).toBe(false);
+    expect(await restart(marked.storage)).toMatchObject({ enabled: false });
   });
 
   it("does not let a slow first read override a newer choice", async () => {
     const slow = deferred<string | null>();
     const consent = createConsentStore({
-      read: () => slow.promise,
-      write: async () => {},
+      get: (key) => (key === CONSENT_STORAGE ? slow.promise : Promise.resolve(null)),
+      set: async () => {},
       remove: async () => {},
     });
     const loading = consent.load();
     await consent.setEnabled(false);
-    slow.resolve('{"v":1,"enabled":true}');
+    slow.resolve(ON);
     await loading;
     expect(consent.getState().enabled).toBe(false);
   });
 });
 
 describe("the account API's analytics header", () => {
-  it("follows the consent store on every request", async () => {
-    const storage = memoryStorage();
-    const consent = createConsentStore(storage);
+  it("is 0 on every request whatever the choice, pending the maintainer's decision", async () => {
+    const consent = createConsentStore(memoryStorage().storage);
     const fetcher = vi.fn(
       async () => new Response(JSON.stringify({ user: null }), { status: 200 }),
     );
-    const api = createAccountApi("https://readograph.test", fetcher as typeof fetch, () =>
-      consent.header(),
+    const api = createAccountApi(
+      "https://readograph.test",
+      fetcher as typeof fetch,
+      accountAnalyticsHeader(consent),
     );
     await api("/api/me");
     await consent.load();
     await api("/api/me");
     await consent.setEnabled(true);
+    expect(consent.header()).toEqual({ "X-Analytics-Enabled": "1" });
     await api("/api/me");
     await consent.setEnabled(false);
     await api("/api/me");
     const headers = fetcher.mock.calls.map(
       (call) => (call as unknown as [string, RequestInit])[1].headers as Record<string, string>,
     );
-    expect(headers.map((header) => header["X-Analytics-Enabled"])).toEqual(["0", "0", "1", "0"]);
+    expect(headers.map((header) => header["X-Analytics-Enabled"])).toEqual(["0", "0", "0", "0"]);
+    expect(headers.every((header) => !("X-Analytics-Id" in header))).toBe(true);
   });
 });
 
 describe("analytics capture", () => {
   it("records and sends nothing before consent or while it loads", async () => {
-    const { consent, client, transport } = harness(memoryStorage('{"v":1,"enabled":true}'));
+    const { consent, client, transport } = harness(
+      memoryStorage({ [CONSENT_STORAGE]: ON }).storage,
+    );
     client.capture("film_opened", { film_id: "f1", path: "/" });
     expect(client.pending()).toBe(0);
     await consent.load();
@@ -276,6 +326,43 @@ describe("analytics capture", () => {
     ]);
   });
 
+  it("times out each request on its own, so a slow one does not drop the rest", async () => {
+    const consent = createConsentStore(memoryStorage().storage);
+    const delivered: string[] = [];
+    const transport = vi.fn<AnalyticsTransport>((_url, init) => {
+      const event = (JSON.parse(init.body) as { event: string }).event;
+      // The first request hangs until its own timeout aborts it; the others answer at once.
+      if (event === "film_opened")
+        return new Promise((_resolve, reject) =>
+          init.signal.addEventListener("abort", () => reject(new Error("aborted"))),
+        );
+      // A request started with an already aborted signal never reaches the service.
+      if (init.signal.aborted) return Promise.reject(new Error("aborted"));
+      delivered.push(event);
+      return Promise.resolve({ ok: true });
+    });
+    const client = createAnalyticsClient({
+      consent,
+      endpoint: "https://analytics.test",
+      transport,
+      randomId: () => "id",
+      environment: "test",
+      appVersion: "0",
+      flushDelay: 60_000,
+      timeout: 20,
+    });
+    await consent.load();
+    await consent.setEnabled(true);
+    client.capture("film_opened", {});
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    client.capture("booking_clicked", {});
+    client.capture("film_view_changed", {});
+    await client.flush();
+    await client.flush();
+    expect(transport).toHaveBeenCalledTimes(3);
+    expect(delivered).toEqual(["booking_clicked", "film_view_changed"]);
+  });
+
   it("never throws when the analytics service fails or is unreachable", async () => {
     const { consent, client, transport } = harness();
     await consent.load();
@@ -289,7 +376,7 @@ describe("analytics capture", () => {
   });
 
   it("does nothing without a delivery endpoint (a development bundle without a stub)", async () => {
-    const consent = createConsentStore(memoryStorage());
+    const consent = createConsentStore(memoryStorage().storage);
     const transport = vi.fn<AnalyticsTransport>();
     const client = createAnalyticsClient({
       consent,

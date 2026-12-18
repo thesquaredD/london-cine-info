@@ -17,9 +17,7 @@ export function PrivacySection() {
       <SwitchRow
         label="Share usage analytics"
         hint={
-          state.enabled
-            ? "On for this phone. Turn it off at any time."
-            : "Off until you turn it on."
+          state.enabled ? "On. Turning it off stops sending at once." : "Off unless you turn it on."
         }
         value={state.enabled}
         disabled={!state.hydrated || state.saving}
@@ -31,8 +29,13 @@ export function PrivacySection() {
         or location.
       </Text>
       {state.failure === "write" ? (
-        <Text tone="soldOut" accessibilityRole="alert">
-          This phone could not save your choice, so analytics stays off. Try again.
+        <Text accessibilityRole="alert">
+          This phone could not save your choice, so analytics is off. Try again.
+        </Text>
+      ) : state.failure === "write-off" ? (
+        <Text accessibilityRole="alert">
+          Analytics is off now, but this phone could not save that, so it may turn back on when the
+          app restarts. Check this setting after a restart.
         </Text>
       ) : state.failure === "read" ? (
         <Text size={2} accessibilityRole="summary">

@@ -172,8 +172,8 @@ typed routes are off).
   existing sign-in email. Resend uses the same email; changing email returns to the first step.
   Wrong/expired codes, rate limits and connection failures keep the form available for retry.
 - `src/session/api.ts` uses `SITE_ORIGIN`, a 20-second timeout, no cookies and a bearer token
-  for authenticated requests. Public sign-in writes include Origin. `X-Analytics-Enabled`
-  follows the reader's analytics choice (plan 05C, "Analytics consent" below).
+  for authenticated requests. Public sign-in writes include Origin. `X-Analytics-Enabled` is
+  always `0` for now (plan 05C, "Analytics consent" below).
 - `src/session/provider.tsx` stores only the raw session token in `expo-secure-store`, under
   `london-cine.session.v1`. iOS uses `WHEN_UNLOCKED_THIS_DEVICE_ONLY`; Android uses SecureStore's
   encrypted storage and its backup exclusion config plugin. Email/profile data is held in
@@ -473,15 +473,25 @@ Still pending: iOS (ActionSheetIOS, switch), TalkBack/VoiceOver and physical pho
   valid stored, and when the phone cannot read or save it (Settings says so). Turning it off
   applies at once; turning it on applies only after the choice is saved. A slow first read
   cannot override a newer choice. Display settings and sign-out never change it.
-- `src/session/provider.tsx` passes `consent.header()` to the account API, read on every
-  request: `X-Analytics-Enabled: 0` until a saved opt-in, `1` after it.
+- The stored choice fails safe. Turning it off first writes a marker
+  (`readograph.analytics-consent.off-pending.v1`), then "off" (or removes the record); while the
+  marker exists, every start treats the choice as off and retries the cleanup. A failed opt-in
+  rewrites or removes the record, so an "on" the reader never saw cannot apply after a restart.
+  Only when nothing at all can be stored does Settings say the choice may come back on restart.
+- **Account requests always send `X-Analytics-Enabled: 0`, whatever the choice** (pending the
+  maintainer's decision). With `1`, the server records its own events (sign-in, watchlist, email
+  and account changes, deletion) under `account:<user id>`, which the Settings text ("anonymous")
+  does not cover. `src/analytics/account-header.ts` is the single place to change if server-side
+  events should follow the choice later; the Settings description and the privacy page must then
+  say that those events are tied to the account.
 - `src/analytics/client.ts` is the only capture boundary; there is no analytics SDK, so no
   automatic screen or touch capture, replay, location or device data. Events (`film_opened`,
   `film_view_changed`, `booking_clicked`, `screening_details_clicked`) are checked against
   core's event list and reduced to core's allowlisted properties, then sent to
   `POSTHOG_HOST/capture/` a few seconds later. The distinct ID is random, held in memory only
   and replaced on sign-in, sign-out, account change, app start and opt-out; opt-out also drops
-  queued events and cancels a delivery in progress. Failures are ignored. Development bundles
+  queued events and cancels any request in flight. Each request has its own 10-second timeout,
+  so one slow request never drops the rest of a batch. Failures are ignored. Development bundles
   send nothing unless `EXPO_PUBLIC_ANALYTICS_URL` points at a local test endpoint.
 - Settings → Privacy: Share usage analytics, with a plain description of what is and is not
   sent. Details: `docs/analytics.md`, "Phone app".
@@ -489,7 +499,8 @@ Still pending: iOS (ActionSheetIOS, switch), TalkBack/VoiceOver and physical pho
 Checked on the Android 14 emulator in Expo Go with a local logging proxy in front of the
 account API and a local capture stub (IDs hashed in the log): as a guest and after signing in,
 with analytics off, no event was sent and every account request carried
-`X-Analytics-Enabled: 0`; after opting in, requests carried `1` and opening a film and switching
+`X-Analytics-Enabled: 0`; after opting in, requests carried `1` (since changed to always `0`,
+covered by `analytics.test.ts`) and opening a film and switching
 to Posters each sent one event with only allowlisted properties; after an app restart the choice
 held; a film opened less than five seconds before opting out was never sent; sign-out started a
 new ID with `signed_in: false`; 1.6× text. Storage failures, malformed stored values, the SDK-free
