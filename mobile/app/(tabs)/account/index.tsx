@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { PlaceholderScreen } from "@/navigation/placeholder";
 import { SectionTabs } from "@/ui/section-tabs";
 import { colors } from "@/ui/tokens";
+import { ProfileScreen } from "@/account/profile";
 
 const SECTIONS = [
   { value: "profile", label: "Profile" },
@@ -20,22 +21,18 @@ export default function AccountScreen() {
         value={section}
         onChange={setSection}
       />
-      <PlaceholderScreen
-        title={
-          section === "profile"
-            ? "Your profile"
-            : section === "calendar"
-              ? "Your saved screenings"
-              : "App settings"
-        }
-        body={
-          section === "profile"
-            ? "Sign in with a code from your email, choose your cinemas and connect Letterboxd. Coming in a later update."
-            : section === "calendar"
-              ? "Screenings you save will appear here when accounts arrive in the app."
+      {section === "profile" ? (
+        <ProfileScreen />
+      ) : (
+        <PlaceholderScreen
+          title={section === "calendar" ? "Your saved screenings" : "App settings"}
+          body={
+            section === "calendar"
+              ? "Your saved screenings will be available in a later update."
               : "Display and account preferences will be available in a later update."
-        }
-      />
+          }
+        />
+      )}
     </View>
   );
 }

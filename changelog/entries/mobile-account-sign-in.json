@@ -1,0 +1,8 @@
+{
+  "id": "mobile-account-sign-in",
+  "type": "added",
+  "title": "Sign in and manage your phone profile",
+  "body": "Sign in with the code from your email and stay signed in on your phone. Account → Profile lets you save a Readograph username, sign out or delete your account.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}
