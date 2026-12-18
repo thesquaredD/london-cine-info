@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AppState, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { AppState, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { router, useFocusEffect } from "expo-router";
 import { screeningKey, type CalendarScreening } from "@readograph/core/calendar";
@@ -7,7 +7,8 @@ import { londonDate } from "@readograph/core/filters";
 import { useCatalogue } from "@/catalogue/provider";
 import { screenLabel } from "@/films/present";
 import { useSession } from "@/session/provider";
-import { ChoiceSheet, showIosChoices, type Choice } from "@/ui/choice-sheet";
+import type { Choice } from "@/ui/choice-sheet";
+import { AccountButton } from "@/account/controls";
 import { Icon } from "@/ui/icon";
 import { Notice } from "@/ui/notice";
 import { openLink } from "@/ui/open-link";
@@ -16,6 +17,8 @@ import { colors, maxFontSizeMultiplier, radius, space, touchTarget } from "@/ui/
 import { agendaDays, agendaHeading, agendaTime, nextBoundary, type AgendaView } from "./agenda";
 import { useCalendar, useCalendarStore } from "./provider";
 import type { CalendarFailure } from "./store";
+import { calendarExports } from "./device";
+import { useActionMenu } from "./export-menu";
 
 type Item =
   | { type: "day"; key: string; date: string }
@@ -65,7 +68,7 @@ export function CalendarScreen() {
   const store = useCalendarStore();
   const { catalogue } = useCatalogue();
   const [view, setView] = useState<AgendaView>("upcoming");
-  const [menu, setMenu] = useState<CalendarScreening | null>(null);
+  const actions = useActionMenu();
   const now = useAgendaNow(calendar.screenings);
   const signedIn = !!user;
 
@@ -95,6 +98,14 @@ export function CalendarScreen() {
 
   const choices = (screening: CalendarScreening): Choice[] => [
     { label: "Open booking page ↗", onPress: () => void openLink(screening.bookingUrl) },
+    {
+      label: "Add to phone calendar",
+      onPress: () => actions.run(() => calendarExports.addToPhoneCalendar(screening)),
+    },
+    {
+      label: "Share .ics file",
+      onPress: () => actions.run(() => calendarExports.shareIcs([screening])),
+    },
     ...(films?.has(screening.filmId)
       ? [
           {
@@ -112,11 +123,15 @@ export function CalendarScreen() {
   ];
   const menuMessage = (screening: CalendarScreening) =>
     `${agendaHeading(londonDate(new Date(screening.start)), now)}, ${agendaTime(screening.start)} · ${place(screening)}\nRemoving a saved screening does not cancel a booking.`;
-  const openMenu = (screening: CalendarScreening) => {
-    if (Platform.OS === "ios")
-      showIosChoices(screening.title, menuMessage(screening), choices(screening));
-    else setMenu(screening);
-  };
+  const openMenu = (screening: CalendarScreening) =>
+    actions.present({
+      title: screening.title,
+      message: menuMessage(screening),
+      choices: choices(screening),
+    });
+  const all = calendar.screenings ?? [];
+  // The footer names the scope (Upcoming and Past) and that copies are snapshots.
+  const exportAll = () => actions.run(() => calendarExports.shareIcs(all));
 
   if (!signedIn)
     return sessionLoading ? (
@@ -182,6 +197,16 @@ export function CalendarScreen() {
       <Text size={1} tone="muted">
         Saving is a plan, not a booking. Book on the cinema&apos;s site.
       </Text>
+      <AccountButton
+        label="Export all saved screenings (.ics)"
+        onPress={exportAll}
+        disabled={!all.length}
+      />
+      <Text size={1} tone="muted">
+        The file includes Upcoming and Past. Exported and phone-calendar copies are snapshots, not a
+        subscription: they do not change when you remove a saved screening, sign out or delete your
+        account.
+      </Text>
     </View>
   );
 
@@ -227,13 +252,24 @@ export function CalendarScreen() {
           )
         }
       />
-      <ChoiceSheet
-        visible={menu !== null}
-        title={menu?.title ?? ""}
-        message={menu ? menuMessage(menu) : ""}
-        choices={menu ? choices(menu) : []}
-        onClose={() => setMenu(null)}
-      />
+      {actions.outcome ? (
+        <View style={styles.outcome} accessibilityLiveRegion="polite">
+          <Text size={2} tone={actions.outcome.kind === "failed" ? "soldOut" : "fg"}>
+            {actions.outcome.message}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss"
+            onPress={actions.clear}
+            style={({ pressed }) => [styles.inlineButton, pressed && styles.pressed]}
+          >
+            <Text size={2} tone="brass">
+              OK
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {actions.sheet}
     </View>
   );
 }
@@ -362,5 +398,17 @@ const styles = StyleSheet.create({
   failure: { paddingBottom: space.m },
   /** Notice brings its own padding; line its text up with the list's. */
   empty: { marginHorizontal: -space.xl },
+  outcome: {
+    position: "absolute",
+    left: space.l,
+    right: space.l,
+    bottom: space.l,
+    padding: space.m,
+    gap: space.xs,
+    borderRadius: radius,
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
   footer: { paddingTop: space.xl, gap: space.m },
 });

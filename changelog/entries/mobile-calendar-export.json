@@ -1,0 +1,8 @@
+{
+  "id": "mobile-calendar-export",
+  "type": "added",
+  "title": "Add screenings to your phone calendar",
+  "body": "Add to calendar under a screening opens your phone's own calendar to add a copy, or shares an .ics file; no account is needed. Account → Calendar can export all your saved screenings as one .ics file.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

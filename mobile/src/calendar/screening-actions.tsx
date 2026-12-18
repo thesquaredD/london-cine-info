@@ -7,6 +7,8 @@ import { Text } from "@/ui/text";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
 import { useCalendar, useCalendarStore } from "./provider";
 import { findSaved } from "./store";
+import { calendarExports } from "./device";
+import { COPY_NOTE, useActionMenu } from "./export-menu";
 
 /**
  * Save / Saved under a screening (board "04 · Save / Add to calendar"). Saving is a plan to
@@ -17,6 +19,10 @@ import { findSaved } from "./store";
  * - Signed in, Save posts the screening; Saved removes it. Memory changes only after the
  *   service confirms. A failure keeps the previous state and says so; tapping again retries.
  * - A screening that has started cannot be saved; a saved one can still be removed.
+ *
+ * Add to calendar (04B) is separate and needs no account: an action sheet offers the phone's
+ * own add-event screen or a `.ics` file. It never saves to Readograph, and Save never opens
+ * the phone calendar.
  */
 export function ScreeningActions({
   input,
@@ -38,6 +44,7 @@ export function ScreeningActions({
   const failure = key ? calendar.failures[key] : undefined;
   const started = !input || input.start <= now;
   const signedIn = !!user;
+  const menu = useActionMenu();
 
   const label =
     pending === "save" ? "Saving…" : pending === "remove" ? "Removing…" : saved ? "Saved" : "Save";
@@ -86,7 +93,47 @@ export function ScreeningActions({
           />
           <Text tone={saved ? "brass" : "fg"}>{label}</Text>
         </Pressable>
+        <Pressable
+          onPress={() => {
+            if (!input) return;
+            menu.present({
+              title: "Add to calendar",
+              message: COPY_NOTE,
+              choices: [
+                {
+                  label: "Add to phone calendar",
+                  onPress: () => menu.run(() => calendarExports.addToPhoneCalendar(input)),
+                },
+                {
+                  label: "Share .ics file",
+                  onPress: () => menu.run(() => calendarExports.shareIcs([saved ?? input])),
+                },
+              ],
+            });
+          }}
+          disabled={!input}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !input }}
+          accessibilityLabel={`Add ${description} to your phone calendar`}
+          style={({ pressed }) => [
+            styles.button,
+            !input && styles.disabled,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.centred}>Add to calendar</Text>
+        </Pressable>
       </View>
+      {menu.outcome ? (
+        <Text
+          size={2}
+          tone={menu.outcome.kind === "failed" ? "soldOut" : "muted"}
+          accessibilityLiveRegion="polite"
+        >
+          {menu.outcome.message}
+        </Text>
+      ) : null}
+      {menu.sheet}
       {failure ? (
         <Text size={2} tone="soldOut" accessibilityRole="alert" accessibilityLiveRegion="polite">
           {failure.message}{" "}
@@ -113,6 +160,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   saved: { borderColor: colors.brass },
+  centred: { textAlign: "center" },
   disabled: { opacity: 0.5 },
   pressed: { backgroundColor: colors.shade },
 });

@@ -13,7 +13,11 @@
     },
     "android": {
       "package": "com.readograph.app",
-      "predictiveBackGestureEnabled": true
+      "predictiveBackGestureEnabled": true,
+      "blockedPermissions": [
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -36,7 +40,14 @@
       ],
       "expo-image",
       "expo-status-bar",
-      "./plugins/with-android-back.cjs"
+      "./plugins/with-android-back.cjs",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": false,
+          "remindersPermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false
