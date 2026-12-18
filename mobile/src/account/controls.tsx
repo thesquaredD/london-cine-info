@@ -23,11 +23,14 @@ export function AccountButton({
   onPress,
   disabled,
   primary = false,
+  fill = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   primary?: boolean;
+  /** Fill the parent's height, so buttons side by side match when one label wraps. */
+  fill?: boolean;
 }) {
   return (
     <Pressable
@@ -37,12 +40,15 @@ export function AccountButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        fill && styles.fill,
         primary && styles.primary,
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
-      <Text tone={primary ? "onRed" : "fg"}>{label}</Text>
+      <Text tone={primary ? "onRed" : "fg"} style={styles.label}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -89,6 +95,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  label: { textAlign: "center" },
+  fill: { flex: 1 },
   primary: { backgroundColor: colors.red, borderColor: colors.red },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.75 },
