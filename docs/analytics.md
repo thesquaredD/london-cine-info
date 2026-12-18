@@ -66,6 +66,27 @@ Cloudflare preview disables `POSTHOG_ENABLED`; local browsers are disabled unles
 `VITE_ANALYTICS_TEST=1` test override is set. Test events always use `environment=test`.
 No calendar-specific instrumentation was added.
 
+### Phone app (unreleased)
+
+The phone app is opt-in, unlike the website: Account → Settings → Share usage analytics is off
+until the reader turns it on, and stays off while the stored choice loads, when nothing valid is
+stored and when the phone cannot read or save it. The choice is stored per install in
+AsyncStorage (`readograph.analytics-consent.v1`) and is independent of the account and of the
+display settings. An unconfirmed opt-out counts as off on the next start. Account requests
+always send `X-Analytics-Enabled: 0`, whatever the choice, so the server records no
+account-linked events (`account:<user id>`) for app requests. This is pending the maintainer's
+decision; `mobile/src/analytics/account-header.ts` is the one place to change, and the app's
+Settings text and the privacy page must then say those events are tied to the account. No
+analytics SDK is installed:
+`mobile/src/analytics/client.ts` sends `film_opened`, `film_view_changed`, `booking_clicked`
+and `screening_details_clicked` to `POSTHOG_HOST/capture/` with core's allowlisted properties,
+`device_type: "mobile"`, `$lib: "readograph-app"`, GeoIP disabled and no person profile. The
+distinct ID is random, kept in memory only and replaced on every sign-in, sign-out, account
+change, app start and opt-out. Turning analytics off drops queued events and cancels a delivery
+in progress. Development bundles send nothing unless `EXPO_PUBLIC_ANALYTICS_URL` names a local
+test endpoint (`environment=test`). The public privacy page is updated in the release/privacy
+pull request of plan 07.
+
 ## Dashboard setup
 
 Preview the complete definition without authentication:

@@ -7,6 +7,8 @@ import { formatDate } from "@readograph/core/catalogue";
 import { groupEvents } from "@readograph/core/event-view";
 import { displayTitle, type TitleMode } from "@readograph/core/display";
 import { useDisplay } from "@/display/provider";
+import { bookingEvent } from "@/analytics/client";
+import { analytics } from "@/analytics/instance";
 import type { DataMeta, EventOccurrence, Film } from "@readograph/core/data";
 import { useCatalogue, useCatalogueStore } from "@/catalogue/provider";
 import { CatalogueStatus } from "@/catalogue/status";
@@ -206,7 +208,16 @@ const EventRow = memo(function EventRow({
         ) : null}
         <View style={styles.actions}>
           <Pressable
-            onPress={() => void openLink(event.bookingUrl)}
+            onPress={() => {
+              analytics.capture(bookingEvent(label), {
+                film_id: event.filmId,
+                venue_id: event.venue,
+                sold_out: event.soldOut,
+                booking_fallback: event.bookingFallback,
+                path: "/events",
+              });
+              void openLink(event.bookingUrl);
+            }}
             accessibilityRole="link"
             accessibilityLabel={`${label === "Book" ? "Book" : "Screening details for"} ${event.title} at ${venueName} ${event.localTime}`}
             style={({ pressed }) => [

@@ -37,8 +37,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    and 04B (see "Saved screenings" and "Phone calendar and .ics" below); iOS runtime checks
    and a check of the pre-filled Android editor with a signed-in calendar app remain.
 5. Display preferences, weekly email settings and analytics consent (off by default). Display
-   choices are done in 05A and weekly email settings in 05B (see "Display settings" and
-   "Weekly email settings" below); 05C analytics consent remains.
+   choices, weekly email settings and analytics consent are done in 05A–05C (see "Display
+   settings", "Weekly email settings" and "Analytics consent" below). The public privacy page
+   still describes only the website's analytics; update it in plan 07's privacy pull request.
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
 
 Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
@@ -171,8 +172,8 @@ typed routes are off).
   existing sign-in email. Resend uses the same email; changing email returns to the first step.
   Wrong/expired codes, rate limits and connection failures keep the form available for retry.
 - `src/session/api.ts` uses `SITE_ORIGIN`, a 20-second timeout, no cookies and a bearer token
-  for authenticated requests. Public sign-in writes include Origin. Analytics is explicitly
-  disabled until the separate consent/preferences work is implemented.
+  for authenticated requests. Public sign-in writes include Origin. `X-Analytics-Enabled` is
+  always `0` for now (plan 05C, "Analytics consent" below).
 - `src/session/provider.tsx` stores only the raw session token in `expo-secure-store`, under
   `london-cine.session.v1`. iOS uses `WHEN_UNLOCKED_THIS_DEVICE_ONLY`; Android uses SecureStore's
   encrypted storage and its backup exclusion config plugin. Email/profile data is held in
@@ -464,6 +465,48 @@ surviving such a read, Discard, a failed save with the API unreachable and its r
 setup rows, the guest state after sign-out and 1.6× text. No digest was sent. Store tests cover
 late responses after an account change, a read overlapping a save and malformed responses.
 Still pending: iOS (ActionSheetIOS, switch), TalkBack/VoiceOver and physical phones.
+
+## Analytics consent (plan 05C)
+
+- `src/analytics/consent.ts`: the per-install choice in AsyncStorage
+  (`readograph.analytics-consent.v1`, `{"v":1,"enabled":…}`). Off while it loads, with nothing
+  valid stored, and when the phone cannot read or save it (Settings says so). Turning it off
+  applies at once; turning it on applies only after the choice is saved. A slow first read
+  cannot override a newer choice. Display settings and sign-out never change it.
+- The stored choice fails safe. Turning it off first writes a marker
+  (`readograph.analytics-consent.off-pending.v1`), then "off" (or removes the record); while the
+  marker exists, every start treats the choice as off and retries the cleanup. A failed opt-in
+  rewrites or removes the record, so an "on" the reader never saw cannot apply after a restart.
+  Only when nothing at all can be stored does Settings say the choice may come back on restart.
+- **Account requests always send `X-Analytics-Enabled: 0`, whatever the choice** (pending the
+  maintainer's decision). With `1`, the server records its own events (sign-in, watchlist, email
+  and account changes, deletion) under `account:<user id>`, which the Settings text ("anonymous")
+  does not cover. `src/analytics/account-header.ts` is the single place to change if server-side
+  events should follow the choice later; the Settings description and the privacy page must then
+  say that those events are tied to the account.
+- `src/analytics/client.ts` is the only capture boundary; there is no analytics SDK, so no
+  automatic screen or touch capture, replay, location or device data. Events (`film_opened`,
+  `film_view_changed`, `booking_clicked`, `screening_details_clicked`) are checked against
+  core's event list and reduced to core's allowlisted properties, then sent to
+  `POSTHOG_HOST/capture/` a few seconds later. The distinct ID is random, held in memory only
+  and replaced on sign-in, sign-out, account change, app start and opt-out; opt-out also drops
+  queued events and cancels any request in flight. Each request has its own 10-second timeout,
+  so one slow request never drops the rest of a batch. Failures are ignored. Development bundles
+  send nothing unless `EXPO_PUBLIC_ANALYTICS_URL` points at a local test endpoint.
+- Settings → Privacy: Share usage analytics, with a plain description of what is and is not
+  sent. Details: `docs/analytics.md`, "Phone app".
+
+Checked on the Android 14 emulator in Expo Go with a local logging proxy in front of the
+account API and a local capture stub (IDs hashed in the log): as a guest and after signing in,
+with analytics off, no event was sent and every account request carried
+`X-Analytics-Enabled: 0`; after opting in, requests carried `1` (since changed to always `0`,
+covered by `analytics.test.ts`) and opening a film and switching
+to Posters each sent one event with only allowlisted properties; after an app restart the choice
+held; a film opened less than five seconds before opting out was never sent; sign-out started a
+new ID with `signed_in: false`; 1.6× text. Storage failures, malformed stored values, the SDK-free
+fallbacks and service failures are covered by `analytics.test.ts`. No production event was sent.
+Still pending: iOS, TalkBack/VoiceOver, physical phones, and a release build sending to the
+production proxy (not done, to keep test events out of production data).
 
 ## Catalogue loading (plan section B)
 
