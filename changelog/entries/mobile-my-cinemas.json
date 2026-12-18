@@ -1,0 +1,8 @@
+{
+  "id": "mobile-my-cinemas",
+  "type": "added",
+  "title": "Choose your cinemas in the phone app",
+  "body": "My cinemas in Filters lets you pick the cinemas you go to, nearest first if you allow location or by borough otherwise, and then shows only their screenings. Your choice stays on the phone, and in your account when you’re signed in.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

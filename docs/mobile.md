@@ -27,8 +27,8 @@ acceptance criteria and device evidence for each item. Execute those plans in th
 
 1. Letterboxd connection, import status and manual refresh using the existing API. Done in
    01A and 01B (see "Letterboxd connection" below); See my watchlist waits for item 3.
-2. My cinemas: guest storage, one-time account merge and versioned saves. Show Edit cinemas
-   only while My cinemas is selected.
+2. My cinemas: guest storage, one-time account merge and versioned saves. Done in 02A and
+   02B (see "My cinemas" below); iOS runtime and physical-phone checks remain.
 3. Watchlist filters and markers in Films, including real import/error states.
 4. Account → Calendar: save/remove screenings, phone calendar and ICS export.
 5. Display preferences and analytics consent (off by default).
@@ -223,6 +223,56 @@ responses, username/list mismatch and account changes are covered by fault injec
 `store.test.ts`. Still pending: a real Letterboxd import through the production importer, iOS
 runtime and VoiceOver checks, TalkBack, and physical-phone checks.
 
+## My cinemas (plan 02)
+
+- `src/cinemas/store.ts` (02A) is the persistence state machine; its snapshot now also carries
+  `acknowledged`, the last saved set without any draft, which is all the filters ever read.
+  `src/cinemas/provider.tsx` binds it to AsyncStorage (`london-cine.cinemas.v1`), an
+  `expo-crypto` UUID for the stable guest merge identity, the session's authentication
+  generation and foreground reads. A snapshot from a previous identity is shown as loading.
+- The quick filter MY CINEMAS is always visible (`mobileShortcuts` in
+  `src/cinemas/my-cinemas.ts`; the website's `shortcutItems` rules are unchanged). With nothing
+  saved it opens the explanation panel (board "02B · My cinemas empty"); with cinemas saved it
+  toggles as on the website. While it is on, the Filters root shows "My cinemas · N cinemas"
+  with Edit cinemas (Choose cinemas when none are left); clearing or choosing cinemas by hand
+  turns it off through `impliedChanges`, which hides Edit.
+- Choose cinemas (`src/cinemas/picker-panel.tsx`, board "02B · Choose cinemas") replaces the
+  Filters sheet's content; no second modal. The draft lives in the panel: chosen cinemas are
+  removable chips above search, Back (including Android Back), Cancel and Close discard it.
+  Save awaits the guest write or the versioned account PUT, then applies
+  `myCinemasChanges` to the originating store (Films or that Discover category only) and
+  returns to the Filters root with the sheet open. Saving no cinemas turns My cinemas off.
+  A failed save keeps the panel and draft with a neutral notice; Save retries. A 409 opens the
+  choice sheet (`src/ui/choice-sheet.tsx`): Use saved choices, or Review my choices, which loads
+  the latest saved list, names it, and keeps the draft for an explicit Save.
+- Ordering (`pickerSections`): with an existing foreground grant, one position at balanced
+  accuracy and straight-line `distanceMiles`, ties by name then ID; cinemas without usable
+  coordinates follow under their boroughs. Without a grant the list is by borough at once, with
+  Use my location as the only action that may show the system prompt; refused for good it offers
+  Location settings, and a failed or slow read (15 seconds) falls back to boroughs with Try
+  location again. The position is held in the panel's memory only. Search filters by cinema or
+  borough name in the current order.
+- `MyCinemasSync` (`src/cinemas/sync.tsx`) updates every store with My cinemas on when the saved
+  set changes (another device on foreground, sign-in merge, sign-out back to guest choices).
+  `myCinemasUnavailable` makes the results and facet counts empty when My cinemas is on and no
+  chosen cinema is in today's programme (none chosen, or only unlisted IDs, which stay saved),
+  and the lists explain it with Turn off My cinemas: no cinemas never means all cinemas.
+- The picker saves against the account version it opened with (`commitPicker`), so a newer set
+  from another device that arrives by a foreground reload produces the 409 sheet instead of
+  being overwritten. A sign-in, sign-out or expiry while it is open returns to the Filters root.
+  A save still running when the sheet is closed applies to the list that opened it.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1, as a guest and signed
+in: setup explanation, borough and distance order (simulated position −0.0753, 51.5462, Dalston),
+Use my location → denied once → denied for good → Location settings, location failure fallback,
+search with chips kept, Save/Cancel/Back, guest-to-account merge, second-device change on
+foreground, 409 → Review → Save, offline save → retry, a Discover category saved without
+changing Films, the empty-set state, sign-out, and 1.6× text. The emulator has no network
+location provider, so a balanced-accuracy read only resolves once Google Play services holds a
+recent GPS fix; the same is true of Near me. Still pending: iOS runtime (ActionSheetIOS conflict
+sheet, formSheet layout, permission prompt), VoiceOver and TalkBack passes, physical phones,
+and release-build timings of the picker.
+
 ## Catalogue loading (plan section B)
 
 `mobile/src/catalogue/` implements the loading rules; the pure part is tested under Vitest.
@@ -310,8 +360,8 @@ text when changing these shared components.
   website’s IDs and selection rules. Counts still come from each tab’s screening matcher.
 - The sheet owns no state. Every change writes straight to the tab's store, so the list behind
   updates live. Top to bottom: the quick filters from core's `shortcutItems` in capitals (MY
-  WATCHLIST and MY CINEMAS are hidden until PR 6 adds accounts, exactly as `shortcutItems`
-  hides them for a signed-out reader without saved cinemas; NEAR ME opens Near me), search,
+  WATCHLIST waits for plan 03; MY CINEMAS is always shown through the mobile adapter, see
+  "My cinemas"; NEAR ME opens Near me), search,
   When (day, time), Where (cinema with the independent toggle, borough, membership), What
   (genre, format, language, year by decade, accessibility), Only show (sold out, under two
   hours), and a footer bar with Reset all and Show N films. A row opens its options in a dedicated

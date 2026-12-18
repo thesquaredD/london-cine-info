@@ -1,7 +1,7 @@
 # Mobile cinema persistence boundary
 
-`mobile/src/cinemas/store.ts` is an injected, nonvisual persistence state machine. It is not
-mounted in the app yet. It implements the store portion of mobile plan 02A independently of
+`mobile/src/cinemas/store.ts` is an injected, nonvisual persistence state machine. Plan 02B
+mounts it through `mobile/src/cinemas/provider.tsx` (see "My cinemas" in `docs/mobile.md`). It implements the store portion of mobile plan 02A independently of
 the authenticated resource boundary. The website and current app behaviour are unchanged.
 
 ## Adapter contract
@@ -46,7 +46,7 @@ run. Guest writes are serialised with their acknowledgement so a subsequent merg
 latest successfully persisted guest choices. Old account replies cannot change a replacement
 account's snapshot.
 
-## Remaining integration work
+## Integration work (done in 02B)
 
 A dependent PR must provide the React/AsyncStorage/auth-generation adapter, route central
 session expiry through it, and verify merges/conflicts against isolated real Functions/D1.

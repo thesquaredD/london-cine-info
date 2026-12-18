@@ -26,6 +26,7 @@ import {
 } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
+import { ListEmpty } from "@/cinemas/empty";
 import { Segmented } from "@/ui/segmented";
 import { Text } from "@/ui/text";
 import { colors, space, touchTarget } from "@/ui/tokens";
@@ -175,9 +176,13 @@ export default function RadarScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <Notice
-            title="Nothing on Radar matches"
-            body="Try another section, fewer filters or a shorter search."
+          <ListEmpty
+            fallback={
+              <Notice
+                title="Nothing on Radar matches"
+                body="Try another section, fewer filters or a shorter search."
+              />
+            }
           />
         }
         refreshing={refreshing}
