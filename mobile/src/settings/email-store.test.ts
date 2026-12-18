@@ -138,6 +138,36 @@ describe("email settings store", () => {
     expect(api.row).toMatchObject({ friends_digest: false, app_username: "reader" });
   });
 
+  it("reports what the service kept when it drops a day saved without a Letterboxd username", async () => {
+    const api = server();
+    const store = createEmailStore();
+    await store.setAccount(account(api.request));
+    store.change({ digestWeekday: 3 });
+    // Letterboxd is disconnected on the website before the app saves.
+    api.row.letterboxd_username = null;
+    expect(await store.save()).toBe(true);
+    expect(api.bodies.filter((call) => call.method === "PUT")).toEqual([
+      { path: "/api/me", method: "PUT", body: { digestWeekday: 3 } },
+    ]);
+    expect(store.getState()).toMatchObject({
+      saved: false,
+      saving: false,
+      draft: {},
+      server: { digestWeekday: null, letterboxd: null },
+    });
+    expect(store.getState().notice).toMatch(/needs a saved Letterboxd username/);
+    // The next change clears the explanation.
+    store.change({ digestWeekday: null });
+    expect(store.getState().notice).toBe("");
+  });
+
+  it("never drafts the friends option without a Readograph username", async () => {
+    const store = createEmailStore();
+    await store.setAccount(account(server({ app_username: null }).request));
+    store.change({ friendsDigest: false });
+    expect(store.getState().draft).toEqual({});
+  });
+
   it("keeps the two choices independent: a failed friends save keeps only that choice", async () => {
     const api = server();
     const store = createEmailStore();
@@ -216,8 +246,7 @@ describe("email settings store", () => {
     expect(store.getState().saveError).toMatch(/Letterboxd/);
     store.discard();
     store.change({ friendsDigest: false });
-    expect(await store.save()).toBe(false);
-    expect(store.getState().saveError).toMatch(/Readograph username/);
+    expect(store.getState().draft).toEqual({});
     expect(api.bodies.filter((call) => call.method === "PUT")).toEqual([]);
   });
 

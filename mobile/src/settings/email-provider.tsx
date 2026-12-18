@@ -71,6 +71,7 @@ export function useEmailSettings(): EmailSnapshot {
             saving: false,
             saveError: "",
             saved: false,
+            notice: "",
           }
         : state,
     [state, stale, userId],

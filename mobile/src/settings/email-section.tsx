@@ -115,7 +115,8 @@ export function EmailSection() {
       <SwitchRow
         label="Films in common with friends"
         hint="Added to your weekly watchlist email."
-        value={shown.friendsDigest}
+        // Without a Readograph username the option does nothing, so it shows as off.
+        value={!!server.appUsername && shown.friendsDigest}
         disabled={!server.appUsername || email.saving}
         onChange={(friendsDigest) => store.change({ friendsDigest })}
       />
@@ -140,6 +141,8 @@ export function EmailSection() {
           <Text tone="soldOut" accessibilityRole="alert">
             {email.saveError}
           </Text>
+        ) : email.notice ? (
+          <Text accessibilityRole="summary">{email.notice}</Text>
         ) : (
           <Text size={2} tone="muted">
             {email.saving

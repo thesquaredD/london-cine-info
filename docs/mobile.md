@@ -445,8 +445,11 @@ the move announcements, iOS runtime and physical phones.
 - Settings → Weekly email: Watchlist screenings (Off or a weekday, chosen in an action sheet
   that marks Wednesday as suggested while the email is off) and Films in common with friends.
   Save sends `{ digestWeekday }` to `PUT /api/me`, then `{ friendsDigest }` to
-  `PUT /api/friends/profile`, each only when it changed, then reads the account again. A failed
-  save keeps what was not yet confirmed and says why; Discard returns to the server's values.
+  `PUT /api/friends/profile`, each only when it changed, then reads the account again and says
+  "saved" only for values the service kept. If it kept something else (the server turns the
+  email off when the Letterboxd username was removed elsewhere), a neutral line explains why. A
+  failed save keeps what was not yet confirmed and says why; Discard returns to the server's
+  values. Without a Readograph username the friends switch shows off and cannot be changed.
 - The watchlist email needs a saved Letterboxd username and the friends option a Readograph
   username; without them the control is disabled and "Set up in Profile" opens Profile. New
   accounts stay off; connecting Letterboxd does not turn the email on. Guests see Sign in.

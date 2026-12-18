@@ -40,8 +40,13 @@ export type EmailSnapshot = {
   readError: string;
   saving: boolean;
   saveError: string;
-  /** Set after a confirmed save, cleared by the next change or save. */
+  /** Set after a save that the follow-up read confirmed, cleared by the next change or save. */
   saved: boolean;
+  /**
+   * A neutral explanation when the service accepted a save but kept a different value, such as
+   * a day the server turned off because the Letterboxd username was removed elsewhere.
+   */
+  notice: string;
 };
 
 /** The website's weekday order: the server stores 0 = Sunday. */
@@ -112,6 +117,7 @@ export function createEmailStore() {
   let saving = false;
   let saveError = "";
   let saved = false;
+  let notice = "";
   const listeners = new Set<() => void>();
   const snapshot = (): EmailSnapshot => ({
     userId: account?.userId ?? null,
@@ -123,6 +129,7 @@ export function createEmailStore() {
     saving,
     saveError,
     saved,
+    notice,
   });
   let state = snapshot();
   const emit = () => {
@@ -211,6 +218,7 @@ export function createEmailStore() {
       saving = false;
       saveError = "";
       saved = false;
+      notice = "";
       emit();
       if (next) await reload();
     },
@@ -218,8 +226,11 @@ export function createEmailStore() {
     /** Records an unsaved choice; choosing the server's value again removes it. */
     change(update: EmailDraft) {
       if (!account) return;
+      // The friends option has no effect without a Readograph username: never draft it then.
+      if ("friendsDigest" in update && !server?.appUsername) return;
       draft = { ...draft, ...update };
       saved = false;
+      notice = "";
       saveError = "";
       prune();
       emit();
@@ -253,11 +264,15 @@ export function createEmailStore() {
       }
       saving = true;
       saved = false;
+      notice = "";
       saveError = "";
       emit();
+      let sentDay: number | null | undefined;
+      let sentFriends: boolean | undefined;
       try {
         if (pendingDay) {
           const day = draft.digestWeekday ?? null;
+          sentDay = day;
           const result = await target.request<{ ok?: unknown }>("/api/me", "PUT", {
             digestWeekday: day,
           });
@@ -270,6 +285,7 @@ export function createEmailStore() {
         }
         if (pendingFriends && "friendsDigest" in draft) {
           const value = !!draft.friendsDigest;
+          sentFriends = value;
           const result = await target.request<{ ok?: unknown }>("/api/friends/profile", "PUT", {
             friendsDigest: value,
           });
@@ -279,10 +295,19 @@ export function createEmailStore() {
           server = { ...server!, friendsDigest: value };
           draft = without(draft, "friendsDigest");
         }
+        // "Saved" is only claimed for what the service kept: read the account again first.
+        const confirmed = await reload();
+        if (current !== epoch) return false;
         saving = false;
-        saved = true;
+        const kept = server!;
+        if (confirmed && sentDay !== undefined && kept.digestWeekday !== sentDay)
+          notice = kept.letterboxd
+            ? "The weekly email day was not kept. Check it and save again."
+            : "The weekly email needs a saved Letterboxd username, so it stays off. Connect Letterboxd in Profile first.";
+        else if (confirmed && sentFriends !== undefined && kept.friendsDigest !== sentFriends)
+          notice = "The friends option was not kept. Check Profile and save again.";
+        else saved = true;
         emit();
-        await reload();
         return true;
       } catch (failure) {
         if (current !== epoch) return false;
