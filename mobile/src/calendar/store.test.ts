@@ -74,7 +74,7 @@ describe("saved screenings store", () => {
     const request = vi
       .fn()
       .mockResolvedValueOnce({ screenings: [one] })
-      .mockResolvedValueOnce({ screenings: [{ ...one, id: "not-a-digest" }] })
+      .mockResolvedValueOnce({ screenings: "not a list" })
       .mockRejectedValueOnce(new AccountError("We could not reach the account service."));
     const store = createCalendarStore(() => NOW);
     await store.setAccount(account(request));
@@ -85,6 +85,17 @@ describe("saved screenings store", () => {
     expect(store.getState().screenings).toEqual([one]);
     expect(store.getState().error).toBe("We could not reach the account service.");
     expect(store.getState().loading).toBe(false);
+  });
+  it("drops rows that fail validation or repeat an ID and keeps the rest", async () => {
+    const one = savedFrom(input());
+    const two = savedFrom(input(NOW + 86_400_000));
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({ screenings: [{ ...one, id: "not-a-digest" }, two, two] });
+    const store = createCalendarStore(() => NOW);
+    await store.setAccount(account(request));
+    expect(store.getState().screenings).toEqual([two]);
+    expect(store.getState().error).toBe("");
   });
   it("saves only after the service confirms, de-duplicates and keeps start order", async () => {
     const api = server();

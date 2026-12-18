@@ -3,9 +3,14 @@ import type { Showtime, Venue } from "@readograph/core/data";
 
 const DAY = 86_400_000;
 /** The account service rejects control characters other than tab and line breaks. */
-const clean = (text: string, length: number) =>
+const clean = (text: string, length: number) => {
   // eslint-disable-next-line no-control-regex -- removing control characters is the point.
-  text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, length);
+  const kept = text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+  if (kept.length <= length) return kept;
+  // Never cut a surrogate pair in half: a lone high surrogate becomes U+FFFD in the .ics file.
+  const last = kept.charCodeAt(length - 1);
+  return kept.slice(0, last >= 0xd800 && last <= 0xdbff ? length - 1 : length);
+};
 
 /**
  * The one screening-to-CalendarInput builder, used by film details and Events (plan 04A).

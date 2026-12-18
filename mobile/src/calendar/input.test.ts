@@ -71,4 +71,13 @@ describe("calendarInput", () => {
     expect(calendarInput(film, { ...row, bookingUrl: "javascript:alert(1)" }, venue)).toBeNull();
     expect(calendarInput(film, { ...row, bookingUrl: "" }, venue)).toBeNull();
   });
+  it("never cuts a surrogate pair in half when trimming long text", () => {
+    for (let pad = 490; pad <= 510; pad++) {
+      const title = "a".repeat(pad) + "🎬".repeat(10);
+      const input = calendarInput({ ...film, title }, row, venue);
+      if (!input) continue;
+      expect(input.title).not.toMatch(/[\ud800-\udbff]$/);
+      expect(validCalendarInput(input)).toBe(true);
+    }
+  });
 });
