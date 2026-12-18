@@ -9,7 +9,9 @@ Status (17 December 2026): PRs 1–5 of the plan are merged (#70–#74), plus th
 (#75), first layout/speed fixes (#76) and all six phone-polish fixes (#78–#83). The approved
 navigation uses Films, Discover, Friends and Account. Discover contains Browse, Events and
 Radar, with category overviews and independently filtered results. Friends and Account's
-Profile, Calendar and Settings sections are explicit placeholders pending real account flows.
+Calendar and Settings sections are explicit placeholders pending their account integrations.
+Profile supports email-code sign-in, secure sessions, Readograph username editing, sign-out
+and account deletion.
 The app is unreleased. Physical-phone checks remain open, including all iOS runtime checks.
 
 ## Next work
@@ -19,10 +21,19 @@ phone polish pull requests. Add new maintainer reports here in priority order, w
 request per item unless two are trivially small. Each pull request removes its completed item.
 The physical-phone checks under “Device checks” remain open, including all iOS checks.
 
-Next is PR 6's real sign-in, profile, Letterboxd watchlist, My cinemas, saved screenings,
-preferences and Friends integration in the approved navigation. Then PR 7 prepares builds
-and store release. `readograph.com` is purchased; its domain migration still precedes
-changing `SITE_ORIGIN` and submitting to stores.
+Continue PR 6 in small pull requests, in this order:
+
+1. Letterboxd connection, import status and manual refresh using the existing API.
+2. My cinemas: guest storage, one-time account merge and versioned saves. Show Edit cinemas
+   only while My cinemas is selected.
+3. Watchlist filters and markers in Films, including real import/error states.
+4. Account → Calendar: save/remove screenings, phone calendar and ICS export.
+5. Display preferences and analytics consent (off by default).
+6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
+
+Then PR 7 prepares builds and store release. The domain migration is deployed at
+`readograph.com`; the email sender remains `hello@mail.london-cine.info` and the analytics
+proxy remains `works.london-cine.info`. Keep `mobile-app` disabled until store release.
 
 ## Setup
 
@@ -136,6 +147,43 @@ Starting Expo must leave the working tree clean. Expo CLI maintains `include` in
 `mobile/tsconfig.json`; the committed list is the one SDK 58 writes (no `expo-env.d.ts`, because
 typed routes are off).
 
+## Sign-in and profile (PR 6, first slice)
+
+- Account → Profile opens a native sign-in modal: email, then the six-digit code from the
+  existing sign-in email. Resend uses the same email; changing email returns to the first step.
+  Wrong/expired codes, rate limits and connection failures keep the form available for retry.
+- `src/session/api.ts` uses `SITE_ORIGIN`, a 20-second timeout, no cookies and a bearer token
+  for authenticated requests. Public sign-in writes include Origin. Analytics is explicitly
+  disabled until the separate consent/preferences work is implemented.
+- `src/session/provider.tsx` stores only the raw session token in `expo-secure-store`, under
+  `london-cine.session.v1`. iOS uses `WHEN_UNLOCKED_THIS_DEVICE_ONLY`; Android uses SecureStore's
+  encrypted storage and its backup exclusion config plugin. Email/profile data is held in
+  memory, not AsyncStorage. No biometric prompt is required.
+- Launch restores the token and fetches `/api/me`; returning to the foreground checks the
+  account again. A 401 or `{ user: null }` removes the stored token and asks for sign-in again.
+  Connection failures retain the token and any loaded profile. Account → Profile offers retry.
+  The server renews valid sessions when `/api/me` is read; no stale local expiry overrides it.
+- Profile saves the Readograph username with `/api/friends/profile`; it does not change the
+  Letterboxd username or email preferences. Failed saves retain the entered text. Sign-out
+  revokes the session before removing it locally. Delete account uses a native confirmation
+  and the existing cascading delete API. Failed mutations remain retryable.
+
+For an isolated local account check, build the website fixture, apply migrations to a fresh
+local D1 directory and run `wrangler pages dev` with `--binding DEV_MAGIC_LINK=1` (see the
+website's account setup). No email is sent in this mode. Use `adb reverse tcp:4174 tcp:4174`
+and start Metro with `EXPO_PUBLIC_ACCOUNT_API_URL=http://127.0.0.1:4174`. The override is read
+only in development; release builds always use `SITE_ORIGIN`. Reload the app after changing
+Metro's environment. Read the code from the local development auth response with an inspection
+proxy, then enter it in the app. Do not log codes or tokens in the app or publish them with
+screenshots.
+
+Android 14 emulator checks use real local Functions/D1 accounts: code sign-in, profile save,
+secure restoration after process restart, offline save/retry, sign-out, session expiry,
+native deletion confirmation/cancel/completion and 1.6× system text. Screenshots are kept
+outside Git. iOS Keychain persistence, one-time-code
+autofill, modal dismissal, VoiceOver and physical-phone checks remain open. Bundling an iOS
+export does not verify these runtime behaviours.
+
 ## Catalogue loading (plan section B)
 
 `mobile/src/catalogue/` implements the loading rules; the pure part is tested under Vitest.
@@ -172,8 +220,9 @@ typed routes are off).
   with the same core selectors as results. Covers only come from matching films. Collection
   results reuse `src/films/films-screen.tsx`, `src/discovery/events-screen.tsx` and
   `src/discovery/radar-screen.tsx`; Release calendar and Retrospectives retain their grouping.
-- Friends is a named placeholder. Account exposes Profile, Calendar and Settings placeholders
-  directly below its title. The removed My films tab does not ship demonstration account data.
+- Friends is a named placeholder. Account exposes Profile, Calendar and Settings directly
+  below its title. Profile uses real accounts; Calendar and Settings remain placeholders.
+  The removed My films tab does not ship demonstration account data.
 - **Tabs fallback.** Native tabs are stable since SDK 58 and are imported from
   `expo-router/native-tabs` (the `unstable-native-tabs` path is deprecated). The fallback is
   kept until the device checks pass: set `USE_NATIVE_TABS = false` in
