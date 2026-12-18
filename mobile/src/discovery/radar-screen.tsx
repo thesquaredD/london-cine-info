@@ -4,7 +4,6 @@ import { useMemo, useState, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { formatDate, type SortKey } from "@readograph/core/catalogue";
-import { DEFAULT_DISPLAY } from "@readograph/core/display";
 import { isFilmFormat, isImaxFormat, screeningMatcher } from "@readograph/core/filters";
 import type { Film } from "@readograph/core/data";
 import { useCatalogue, useCatalogueStore } from "@/catalogue/provider";
@@ -12,7 +11,9 @@ import { CatalogueStatus } from "@/catalogue/status";
 import { detailHref } from "@/films/detail-link";
 import { ResultsBar } from "@/films/discovery-bar";
 import { FilmRow } from "@/films/film-row";
-import { directorLine, nextScreening, rowRating } from "@/films/present";
+import { directorLine, nextScreening } from "@/films/present";
+import { listRating } from "@/display/display";
+import { useViewDisplay } from "@/display/provider";
 import { SortMenu } from "@/films/sort-menu";
 import { useNow } from "@/films/use-now";
 import { useView, useViewStore, useScrollToTopOnReset } from "@/films/view-context";
@@ -59,6 +60,7 @@ export default function RadarScreen() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const section = radarSection(state);
   const gauge = state.filmGauge;
+  const display = useViewDisplay(state);
 
   const entries = useMemo(() => (catalogue ? radarIndex(catalogue, now) : []), [catalogue, now]);
   const listRef = useRef<FlashListRef<Film>>(null);
@@ -67,8 +69,9 @@ export default function RadarScreen() {
   const personal = usePersonal();
   const marks = watchlistMarks(personal.watchlist);
   const films = useMemo(
-    () => (catalogue ? radarResults(catalogue, entries, state, now, personal) : []),
-    [catalogue, entries, state, now, personal],
+    () =>
+      catalogue ? radarResults(catalogue, entries, state, now, personal, display.titleMode) : [],
+    [catalogue, entries, state, now, personal, display.titleMode],
   );
   // The website's line under each title: why the film is on Radar.
   const notes = useMemo(() => {
@@ -107,7 +110,7 @@ export default function RadarScreen() {
         }),
     );
   }, [catalogue, entries, films, state, section, gauge, now]);
-  const extraData = useMemo(() => ({ notes, marks }), [notes, marks]);
+  const extraData = useMemo(() => ({ notes, marks, display }), [notes, marks, display]);
 
   if (!catalogue)
     return (
@@ -201,11 +204,11 @@ export default function RadarScreen() {
         renderItem={({ item }) => (
           <FilmRow
             film={item}
-            titleMode={DEFAULT_DISPLAY.titleMode}
+            titleMode={display.titleMode}
             director={directorLine(item)}
             note={notes.get(item.id)}
             next={nextScreening(item, catalogue.meta, { ...state, radarSection: section }, now)}
-            rating={rowRating(item, state)}
+            rating={listRating(item, state, display.ratingOrder)}
             href={detailHref(route, item)}
             marked={!!marks?.has(item.id)}
           />

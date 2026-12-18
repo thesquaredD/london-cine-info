@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { PlaceholderScreen } from "@/navigation/placeholder";
 import { SectionTabs } from "@/ui/section-tabs";
 import { colors } from "@/ui/tokens";
 import { ProfileScreen } from "@/account/profile";
 import { CalendarScreen } from "@/calendar/calendar-screen";
+import { SettingsScreen } from "@/settings/settings-screen";
 
 const SECTIONS = [
   { value: "profile", label: "Profile" },
@@ -19,7 +19,7 @@ export default function AccountScreen() {
   // a repeated handoff count even when the section param is unchanged.
   const { section: wanted, at } = useLocalSearchParams<{ section?: string; at?: string }>();
   useEffect(() => {
-    if (wanted === "profile" || wanted === "calendar") setSection(wanted);
+    if (wanted === "profile" || wanted === "calendar" || wanted === "settings") setSection(wanted);
   }, [wanted, at]);
   return (
     <View style={styles.screen}>
@@ -34,10 +34,7 @@ export default function AccountScreen() {
       ) : section === "calendar" ? (
         <CalendarScreen />
       ) : (
-        <PlaceholderScreen
-          title="App settings"
-          body="Display and account preferences will be available in a later update."
-        />
+        <SettingsScreen />
       )}
     </View>
   );

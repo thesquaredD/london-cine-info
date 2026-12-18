@@ -9,7 +9,6 @@ import {
   genreLine,
   nextScreening,
   ratingViews,
-  rowRating,
   screeningDays,
   screeningTags,
   screeningWhen,
@@ -170,12 +169,9 @@ describe("Films list rows", () => {
     );
   });
 
-  it("prints the director and year, and the row's rating", () => {
+  it("prints the director and year", () => {
     expect(directorLine(film())).toBe("Ken Russell · 1971");
     expect(directorLine(film({ di: [], ye: null }))).toBe("");
-    expect(rowRating(film(), initialView())).toEqual({ short: "LB", value: "4.23" });
-    expect(rowRating(film(), { sort: "im" })).toEqual({ short: "IMDb", value: "7.7" });
-    expect(rowRating(film(), { sort: "mc" })).toEqual({ short: "MC", value: "–" });
   });
 });
 
@@ -199,6 +195,14 @@ describe("film detail", () => {
       ["MC", "–", "", null],
       ["RT", "–", "", null],
     ]);
+    expect(ratingViews(film(), ["rt", "im", "lb", "mc"]).map((rating) => rating.short)).toEqual([
+      "RT",
+      "IMDb",
+      "LB",
+      "MC",
+    ]);
+    // Hidden ratings (an empty order) leave the detail screen with no rating at all.
+    expect(ratingViews(film(), [])).toEqual([]);
   });
 
   it("groups screenings by day, drops started ones and orders by time then cinema", () => {

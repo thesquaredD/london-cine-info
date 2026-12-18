@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import { displayTitle, type TitleMode } from "@readograph/core/display";
+import type { TitleMode } from "@readograph/core/display";
 import type { Film } from "@readograph/core/data";
 import type { Href } from "expo-router";
 import { LinkPressable } from "@/ui/link-pressable";
@@ -8,6 +8,7 @@ import { Poster } from "@/ui/poster";
 import { Text } from "@/ui/text";
 import { colors, space, thumbnail } from "@/ui/tokens";
 import { ON_WATCHLIST, WatchlistRibbon } from "@/watchlist/marker";
+import { titleLines } from "@/display/display";
 import { DetailLink, ZoomSource } from "./detail-link";
 import type { NextScreening } from "./present";
 
@@ -19,7 +20,8 @@ export type FilmRowProps = {
   titleMode: TitleMode;
   director: string;
   next: NextScreening | null;
-  rating: { short: string; value: string };
+  /** Null while ratings are hidden (Hide ratings in My watchlist): no text, no label. */
+  rating: { short: string; value: string } | null;
   /** Radar's line under the title: "Only 2 screenings listed · 14 November 2026". */
   note?: string;
   href: Href;
@@ -51,8 +53,7 @@ export const FilmRow = memo(function FilmRow({
   posterHidden,
   marked,
 }: FilmRowProps) {
-  const title = displayTitle(film, titleMode);
-  const original = titleMode === "both" && film.o_ti && film.o_ti !== film.ti ? film.o_ti : null;
+  const { title, original } = titleLines(film, titleMode);
   const label = [
     title,
     original,
@@ -60,7 +61,7 @@ export const FilmRow = memo(function FilmRow({
     director,
     note,
     next ? `Next: ${next.when}, ${next.where}` : null,
-    `${rating.short} ${rating.value}`,
+    rating ? `${rating.short} ${rating.value}` : null,
   ]
     .filter(Boolean)
     .join(". ");
@@ -109,9 +110,11 @@ export const FilmRow = memo(function FilmRow({
           </Text>
         ) : null}
       </View>
-      <Text tone="muted" style={styles.rating}>
-        {rating.short} <Text weight="medium">{rating.value}</Text>
-      </Text>
+      {rating ? (
+        <Text tone="muted" style={styles.rating}>
+          {rating.short} <Text weight="medium">{rating.value}</Text>
+        </Text>
+      ) : null}
     </LinkPressable>
   );
   return posterHidden ? (
