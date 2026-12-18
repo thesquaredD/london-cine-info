@@ -12,6 +12,8 @@ export interface CinemaStorage {
 }
 export type CinemasSnapshot = {
   venues: readonly string[];
+  /** The last saved set (account or guest), without any unsaved draft. Filters read this. */
+  acknowledged: readonly string[];
   version: number | null;
   userId: string | null;
   authGeneration: number | null;
@@ -72,6 +74,7 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
     venues: Object.freeze([
       ...(draft ?? (account ? (remote?.venues ?? []) : (guestDraft ?? guest?.venues ?? []))),
     ]),
+    acknowledged: Object.freeze([...(account ? (remote?.venues ?? []) : (guest?.venues ?? []))]),
     version: account ? (remote?.version ?? null) : null,
     userId: account?.userId ?? null,
     authGeneration: account?.generation ?? null,
@@ -301,3 +304,4 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
     },
   };
 }
+export type CinemasStore = ReturnType<typeof createCinemasStore>;

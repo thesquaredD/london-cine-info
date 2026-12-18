@@ -306,4 +306,21 @@ describe("cinema persistence", () => {
     expect(listener).toHaveBeenCalled();
     unsubscribe();
   });
+  it("keeps the acknowledged set apart from an unsaved or failed draft", async () => {
+    const x = setup();
+    await x.store.setAccount(x.account());
+    x.store.edit(["draft-only"]);
+    expect(x.store.getState()).toMatchObject({
+      venues: ["draft-only"],
+      acknowledged: ["remote", "guest"],
+    });
+    x.request.mockRejectedValueOnce(new Error("offline"));
+    await x.store.save();
+    expect(x.store.getState().acknowledged).toEqual(["remote", "guest"]);
+    x.request.mockResolvedValueOnce({ venues: ["draft-only"], version: 2 });
+    await x.store.retry();
+    expect(x.store.getState()).toMatchObject({ acknowledged: ["draft-only"], dirty: false });
+    await x.store.setAccount(null);
+    expect(x.store.getState().acknowledged).toEqual(["guest"]);
+  });
 });

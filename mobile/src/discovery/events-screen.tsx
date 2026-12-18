@@ -18,6 +18,7 @@ import { useView } from "@/films/view-context";
 import { eventResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
+import { ListEmpty } from "@/cinemas/empty";
 import { openLink } from "@/ui/open-link";
 import { Text } from "@/ui/text";
 import { Poster } from "@/ui/poster";
@@ -89,9 +90,13 @@ export default function EventsScreen() {
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <Notice
-            title="No events match"
-            body="Try another event type, fewer filters or a shorter search."
+          <ListEmpty
+            fallback={
+              <Notice
+                title="No events match"
+                body="Try another event type, fewer filters or a shorter search."
+              />
+            }
           />
         }
         refreshing={refreshing}

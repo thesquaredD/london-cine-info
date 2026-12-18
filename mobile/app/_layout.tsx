@@ -9,6 +9,8 @@ import { ViewStoresProvider } from "@/films/view-context";
 import { colors, fonts } from "@/ui/tokens";
 import { SessionProvider } from "@/session/provider";
 import { WatchlistProvider } from "@/watchlist/provider";
+import { CinemasProvider } from "@/cinemas/provider";
+import { MyCinemasSync } from "@/cinemas/sync";
 import { headerOptions } from "@/ui/header";
 
 // Expo Router 58 makes native stack headers transparent on iOS 26 and later, with the content
@@ -37,31 +39,34 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <SessionProvider>
           <WatchlistProvider>
-            <CatalogueProvider>
-              <ViewStoresProvider>
-                <AndroidFiltersProvider>
-                  <StatusBar style="light" />
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      contentStyle: { backgroundColor: colors.bg },
-                    }}
-                  >
-                    <Stack.Screen name="(tabs)" />
-                    <Stack.Screen
-                      name="sign-in"
-                      options={{
-                        ...headerOptions,
-                        headerShown: true,
-                        presentation: "modal",
-                        animation: "slide_from_bottom",
-                        title: "Sign in",
+            <CinemasProvider>
+              <CatalogueProvider>
+                <ViewStoresProvider>
+                  <MyCinemasSync />
+                  <AndroidFiltersProvider>
+                    <StatusBar style="light" />
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        contentStyle: { backgroundColor: colors.bg },
                       }}
-                    />
-                  </Stack>
-                </AndroidFiltersProvider>
-              </ViewStoresProvider>
-            </CatalogueProvider>
+                    >
+                      <Stack.Screen name="(tabs)" />
+                      <Stack.Screen
+                        name="sign-in"
+                        options={{
+                          ...headerOptions,
+                          headerShown: true,
+                          presentation: "modal",
+                          animation: "slide_from_bottom",
+                          title: "Sign in",
+                        }}
+                      />
+                    </Stack>
+                  </AndroidFiltersProvider>
+                </ViewStoresProvider>
+              </CatalogueProvider>
+            </CinemasProvider>
           </WatchlistProvider>
         </SessionProvider>
       </SafeAreaProvider>

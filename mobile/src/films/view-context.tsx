@@ -9,14 +9,17 @@ import { createViewStore, initialView, type ViewStore } from "./view-store";
  */
 export type ViewScopeName = "films" | "events" | "radar";
 
-type GetStore = (key: string, initial: ViewState, fixed?: Partial<ViewState>) => ViewStore;
+type GetStore = ((key: string, initial: ViewState, fixed?: Partial<ViewState>) => ViewStore) & {
+  /** Every store created so far, for app-wide adapters such as My cinemas. */
+  all: () => ViewStore[];
+};
 const ViewStoresContext = createContext<GetStore | null>(null);
 const ViewScopeContext = createContext<ViewStore | null>(null);
 
 export function ViewStoresProvider({ children }: { children: ReactNode }) {
   const [getStore] = useState<GetStore>(() => {
     const stores = new Map<string, ViewStore>();
-    return (key: string, initial: ViewState, fixed?: Partial<ViewState>) => {
+    const get = (key: string, initial: ViewState, fixed?: Partial<ViewState>) => {
       let store = stores.get(key);
       if (!store) {
         store = createViewStore(initial, fixed);
@@ -24,6 +27,7 @@ export function ViewStoresProvider({ children }: { children: ReactNode }) {
       }
       return store;
     };
+    return Object.assign(get, { all: () => [...stores.values()] });
   });
   return <ViewStoresContext.Provider value={getStore}>{children}</ViewStoresContext.Provider>;
 }
@@ -49,6 +53,13 @@ export function ViewScope({
   const selected =
     store ?? getStore(storeKey, initial ?? initialView(name === "films" ? "/" : `/${name}`), fixed);
   return <ViewScopeContext.Provider value={selected}>{children}</ViewScopeContext.Provider>;
+}
+
+/** All view stores (Films and each visited Discover category). */
+export function useAllViewStores(): () => ViewStore[] {
+  const getStore = useContext(ViewStoresContext);
+  if (!getStore) throw new Error("useAllViewStores must be used inside ViewStoresProvider.");
+  return getStore.all;
 }
 
 export function useViewStore(): ViewStore {

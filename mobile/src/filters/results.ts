@@ -6,6 +6,7 @@ import { eventFacetCounts, matchingEvents } from "@readograph/core/event-view";
 import { facetCounts, filterFilms } from "@readograph/core/filters";
 import { radarEntries, radarFilms, type RadarEntry } from "@readograph/core/radar";
 import { catalogueDecades, countYears } from "@readograph/core/years";
+import { myCinemasUnavailable } from "../cinemas/my-cinemas";
 
 /**
  * What each list tab shows for a `ViewState`, and the counts its Filters sheet prints, computed
@@ -52,6 +53,8 @@ function recall<T>(
 
 /** The Films list: `sortFilms(filterFilms(selectFilms(films, state)))`. */
 export function filmResults(catalogue: Catalogue, state: ViewState, now: Date): Film[] {
+  // My cinemas with no cinemas shows setup, never every cinema (plan 02B).
+  if (myCinemasUnavailable(state)) return [];
   const selected = filterFilms(selectFilms(catalogue.films, state), catalogue.meta, state, now);
   const value = sortFilms(
     selected,
@@ -65,6 +68,7 @@ export function filmResults(catalogue: Catalogue, state: ViewState, now: Date): 
 }
 
 export function eventResults(catalogue: Catalogue, state: ViewState, now: Date): EventOccurrence[] {
+  if (myCinemasUnavailable(state)) return [];
   const value = matchingEvents(catalogue.events, catalogue.films, catalogue.meta, state, now);
   remembered.events = { catalogue, state, time: now.getTime(), value };
   return value;
@@ -76,6 +80,7 @@ export function radarResults(
   state: ViewState,
   now: Date,
 ): Film[] {
+  if (myCinemasUnavailable(state)) return [];
   const section = radarSection(state);
   const value = radarFilms(
     entries,

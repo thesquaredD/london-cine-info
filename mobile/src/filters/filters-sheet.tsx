@@ -20,6 +20,9 @@ import { SearchField } from "@/films/search-field";
 import { useNow } from "@/films/use-now";
 import { useView, useViewStore } from "@/films/view-context";
 import { NearMePanel } from "@/nearby/near-me-panel";
+import { mobileShortcuts, myCinemasChanges, myCinemasUnavailable } from "@/cinemas/my-cinemas";
+import { CinemaPicker } from "@/cinemas/picker-panel";
+import { useCinemas } from "@/cinemas/provider";
 import { SheetScrollView } from "@/ui/sheet-components";
 import { Text } from "@/ui/text";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
@@ -54,8 +57,16 @@ export function FiltersSheet({
   const insets = useSafeAreaInsets();
   const heading = useRef<HostInstance>(null);
   const rootOffset = useRef(0);
-  const [panel, setPanel] = useState<"filters" | "nearby" | FacetKey | "year">("filters");
+  const [panel, setPanel] = useState<
+    "filters" | "nearby" | "cinemas" | "picker" | FacetKey | "year"
+  >("filters");
   const inGroup = panel !== "filters";
+  const cinemas = useCinemas();
+  // The picker owns its draft; Android Back goes through its cancel so the draft is discarded.
+  const pickerCancel = useRef<(() => void) | null>(null);
+  const registerPickerCancel = useCallback((cancel: (() => void) | null) => {
+    pickerCancel.current = cancel;
+  }, []);
 
   // VoiceOver and TalkBack start on the heading; the native sheet already hides the content
   // behind it from them.
@@ -71,7 +82,8 @@ export function FiltersSheet({
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const goBack = () => {
-      if (inGroup) setPanel("filters");
+      if (panel === "picker" && pickerCancel.current) pickerCancel.current();
+      else if (inGroup) setPanel("filters");
       else onClose?.();
     };
     // A native Modal owns Android Back events; its onRequestClose delegates here.
@@ -81,7 +93,7 @@ export function FiltersSheet({
       return true;
     });
     return () => subscription.remove();
-  }, [inGroup, onClose, registerBack]);
+  }, [inGroup, panel, onClose, registerBack]);
 
   const change = (changes: Partial<ViewState>) => store.update({ ...changes, page: 1 });
   const close = () => {
@@ -106,19 +118,39 @@ export function FiltersSheet({
     () => (catalogue ? decadeCounts(kind, catalogue, deferred, now) : []),
     [kind, catalogue, deferred, now],
   );
-  // Accounts arrive in PR 6: until then MY WATCHLIST and MY CINEMAS are left out, exactly as
-  // `shortcutItems` leaves them out for a signed-out reader with no saved cinemas.
+  // MY WATCHLIST waits for plan 03. MY CINEMAS reads the saved set; the mobile adapter keeps it
+  // visible before setup, where it opens the explanation instead of toggling.
+  const cinemasLoading = !cinemas.hydrated || cinemas.loading;
   const shortcuts = useMemo(
     () =>
-      shortcutItems({
-        account: { user: null, watchlist: null },
-        cinemas: { venues: [], loading: false },
-        state,
-        // The counts only feed each item's `title`, which the app does not show.
-        counts: null,
-      }),
-    [state],
+      mobileShortcuts(
+        shortcutItems({
+          account: { user: null, watchlist: null },
+          cinemas: { venues: cinemas.acknowledged, loading: cinemasLoading },
+          state,
+          // The counts only feed each item's `title`, which the app does not show.
+          counts: null,
+        }),
+        cinemasLoading,
+      ),
+    [state, cinemas.acknowledged, cinemasLoading],
   );
+
+  if (panel === "picker" && catalogue)
+    return (
+      <CinemaPicker
+        meta={catalogue.meta}
+        headingRef={heading}
+        onBack={() => setPanel("filters")}
+        onClose={close}
+        registerCancel={registerPickerCancel}
+        onSaved={(venues) => {
+          // The originating list's store, read now: the save may have taken a while.
+          store.update(myCinemasChanges(store.getState(), venues));
+          setPanel("filters");
+        }}
+      />
+    );
 
   if (panel === "nearby" && catalogue)
     return (
@@ -220,11 +252,17 @@ export function FiltersSheet({
                 ? "Year"
                 : panel === "nearby"
                   ? "Near me"
-                  : label(panel)}
+                  : panel === "cinemas"
+                    ? "My cinemas"
+                    : panel === "picker"
+                      ? "Choose cinemas"
+                      : label(panel)}
           </Text>
-          <Text size={2} tone="muted" accessibilityLiveRegion="polite">
-            {resultLabel(kind, count)}
-          </Text>
+          {panel !== "cinemas" ? (
+            <Text size={2} tone="muted" accessibilityLiveRegion="polite">
+              {resultLabel(kind, count)}
+            </Text>
+          ) : null}
         </View>
         <Pressable
           onPress={close}
@@ -258,9 +296,37 @@ export function FiltersSheet({
           <>
             <QuickFilters
               items={shortcuts}
-              onToggle={(item) => item.changes && change(item.changes)}
+              onToggle={(item) =>
+                item.changes
+                  ? change(item.changes)
+                  : item.id === "cinemas"
+                    ? setPanel("cinemas")
+                    : undefined
+              }
               onNearby={() => setPanel("nearby")}
             />
+            {state.myCinemas ? (
+              <View style={styles.cinemaContext}>
+                <Text size={2} tone="muted" style={styles.cinemaSummary}>
+                  {myCinemasUnavailable(state)
+                    ? cinemasLoading
+                      ? "My cinemas · loading…"
+                      : "My cinemas · none chosen"
+                    : `My cinemas · ${state.filters.venue!.length} ${state.filters.venue!.length === 1 ? "cinema" : "cinemas"}`}
+                </Text>
+                <Pressable
+                  onPress={() => setPanel("picker")}
+                  disabled={cinemasLoading}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: cinemasLoading }}
+                  style={styles.textButton}
+                >
+                  <Text size={2} tone="brass">
+                    {myCinemasUnavailable(state) ? "Choose cinemas" : "Edit cinemas"}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
             <View style={styles.search}>
               <SearchField
                 value={state.search}
@@ -306,7 +372,28 @@ export function FiltersSheet({
           </>
         ) : (
           <View style={styles.detail}>
-            {panel === "year" ? year() : panel !== "nearby" ? facet(panel) : null}
+            {panel === "year" ? (
+              year()
+            ) : panel === "cinemas" ? (
+              <View style={styles.setup}>
+                <Text size={4}>Choose the cinemas you go to</Text>
+                <Text tone="muted">
+                  My cinemas then shows only their screenings. Your choice stays on this phone, and
+                  in your account when you’re signed in.
+                </Text>
+                <Pressable
+                  onPress={() => setPanel("picker")}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.setupButton, pressed && styles.pressed]}
+                >
+                  <Text weight="medium" tone="onRed">
+                    Choose cinemas
+                  </Text>
+                </Pressable>
+              </View>
+            ) : panel !== "nearby" && panel !== "picker" ? (
+              facet(panel)
+            ) : null}
           </View>
         )}
       </SheetScrollView>
@@ -531,6 +618,25 @@ const styles = StyleSheet.create({
   caps: { letterSpacing: 0.6 },
   pressed: { opacity: 0.8 },
   search: { flexDirection: "row", paddingHorizontal: space.l, paddingTop: space.l },
+  cinemaContext: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.m,
+    paddingHorizontal: space.l,
+    paddingTop: space.s,
+  },
+  cinemaSummary: { flexShrink: 1 },
+  textButton: { minHeight: 48, justifyContent: "center" },
+  setup: { gap: space.m, paddingHorizontal: space.l, paddingTop: space.s },
+  setupButton: {
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: space.l,
+    borderRadius: radius,
+    backgroundColor: colors.red,
+  },
   group: { marginTop: space.xl },
   groupTitle: { paddingHorizontal: space.l, marginBottom: space.xs, letterSpacing: 0.8 },
   toggles: { paddingHorizontal: space.l },

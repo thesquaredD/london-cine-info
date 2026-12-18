@@ -1,5 +1,5 @@
 import { SheetTextInput } from "@/ui/sheet-components";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/ui/text";
 import { colors, fonts, radius, space, textSize, touchTarget } from "@/ui/tokens";
@@ -13,16 +13,30 @@ export function SearchField({
   value,
   onChange,
   placeholder = "What do you want to see?",
+  accessibilityLabel = "Search films, original titles and directors",
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  accessibilityLabel?: string;
 }) {
   const [text, setText] = useState(value);
-  useEffect(() => setText(value), [value]);
+  // The value this field last sent. Its echo must not overwrite characters typed since then
+  // (a slow re-render could otherwise drop "io" from "rio"); other changes, such as Clear all,
+  // replace the text.
+  const sent = useRef(value);
+  useEffect(() => {
+    if (value !== sent.current) {
+      sent.current = value;
+      setText(value);
+    }
+  }, [value]);
   useEffect(() => {
     if (text === value) return;
-    const timer = setTimeout(() => onChange(text), 150);
+    const timer = setTimeout(() => {
+      sent.current = text;
+      onChange(text);
+    }, 150);
     return () => clearTimeout(timer);
   }, [text, value, onChange]);
   return (
@@ -35,7 +49,7 @@ export function SearchField({
         onChangeText={setText}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
-        accessibilityLabel="Search films, original titles and directors"
+        accessibilityLabel={accessibilityLabel}
         returnKeyType="search"
         autoCorrect={false}
         autoCapitalize="none"

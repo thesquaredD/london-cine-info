@@ -25,6 +25,7 @@ import { useView, useViewStore } from "@/films/view-context";
 import { filmResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
+import { ListEmpty } from "@/cinemas/empty";
 import { Text } from "@/ui/text";
 import { colors, space } from "@/ui/tokens";
 
@@ -152,9 +153,13 @@ export default function FilmsScreen() {
         ListHeaderComponent={header}
         ListFooterComponent={<View style={styles.footer} />}
         ListEmptyComponent={
-          <Notice
-            title="No films match"
-            body="Try another collection, fewer filters or a shorter search."
+          <ListEmpty
+            fallback={
+              <Notice
+                title="No films match"
+                body="Try another collection, fewer filters or a shorter search."
+              />
+            }
           />
         }
         refreshing={refreshing}
