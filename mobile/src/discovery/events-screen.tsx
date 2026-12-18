@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { formatDate } from "@readograph/core/catalogue";
 import { groupEvents } from "@readograph/core/event-view";
-import { DEFAULT_DISPLAY, displayTitle } from "@readograph/core/display";
+import { displayTitle, type TitleMode } from "@readograph/core/display";
+import { useDisplay } from "@/display/provider";
 import type { DataMeta, EventOccurrence, Film } from "@readograph/core/data";
 import { useCatalogue, useCatalogueStore } from "@/catalogue/provider";
 import { CatalogueStatus } from "@/catalogue/status";
@@ -43,6 +44,8 @@ export default function EventsScreen() {
   const catalogueStore = useCatalogueStore();
   const state = useView();
   const now = useNow();
+  // Events print titles only (no ratings), so Hide ratings in My watchlist does not apply.
+  const { titleMode } = useDisplay().display;
   const listRef = useRef<FlashListRef<Item>>(null);
   // Turn off My watchlist and Show all my watchlist films start again at the first result.
   useScrollToTopOnReset(listRef);
@@ -65,7 +68,7 @@ export default function EventsScreen() {
     [catalogue],
   );
   // Rows re-render when the markers or the minute change (a started event cannot be saved).
-  const extra = useMemo(() => ({ marks, now }), [marks, now]);
+  const extra = useMemo(() => ({ marks, now, titleMode }), [marks, now, titleMode]);
 
   if (!catalogue)
     return (
@@ -131,6 +134,7 @@ export default function EventsScreen() {
               meta={catalogue.meta}
               marked={!!marks?.has(item.event.filmId)}
               now={now.getTime()}
+              titleMode={titleMode}
             />
           )
         }
@@ -145,17 +149,19 @@ const EventRow = memo(function EventRow({
   meta,
   marked,
   now,
+  titleMode,
 }: {
   event: EventOccurrence;
   film: Film | undefined;
   meta: DataMeta;
   marked: boolean;
   now: number;
+  titleMode: TitleMode;
 }) {
   const route = useListRoute();
   const venue = meta.venues.find((item) => item.id === event.venue);
   const venueName = venue?.name ?? event.venue;
-  const title = film ? displayTitle(film, DEFAULT_DISPLAY.titleMode) : event.title;
+  const title = film ? displayTitle(film, titleMode) : event.title;
   const occasions = event.labels.filter(
     (label) => !title.toLowerCase().includes(label.toLowerCase()),
   );

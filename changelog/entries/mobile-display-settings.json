@@ -1,0 +1,8 @@
+{
+  "id": "mobile-display-settings",
+  "type": "added",
+  "title": "Display settings in the phone app",
+  "body": "Account → Settings lets you choose how film titles appear, put the ratings in your own order and hide ratings while My watchlist is on. These choices go back to the defaults when the app restarts.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

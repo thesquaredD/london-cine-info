@@ -58,3 +58,16 @@ describe("My cinemas with no usable cinemas", () => {
     expect(filmResults(catalogue, listed, now).length).toBeGreaterThan(0);
   });
 });
+
+describe("display choices in results (plan 05A)", () => {
+  it("sorts titles by the title the reader sees, without changing which films match", () => {
+    const state = { ...initialView("/"), sort: "title" as const, direction: "asc" as const };
+    const both = filmResults(catalogue, state, now, undefined, "both");
+    const original = filmResults(catalogue, state, now, undefined, "original");
+    expect(new Set(original.map((film) => film.id))).toEqual(new Set(both.map((film) => film.id)));
+    const shown = original.map((film) => film.o_ti || film.ti);
+    expect(shown).toEqual(
+      [...shown].sort(new Intl.Collator("en", { sensitivity: "base", numeric: true }).compare),
+    );
+  });
+});

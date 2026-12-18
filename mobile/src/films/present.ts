@@ -107,8 +107,8 @@ export type RatingView = {
   url: string | null;
 };
 
-/** The ratings in the reader's order (the website's default until preferences arrive). */
-export function ratingViews(film: Film, order: RatingKey[]): RatingView[] {
+/** The ratings in the reader's order; none while ratings are hidden (an empty order). */
+export function ratingViews(film: Film, order: readonly RatingKey[]): RatingView[] {
   return order.flatMap((key) => {
     const rating = RATINGS.find((item) => item.key === key);
     if (!rating) return [];
@@ -124,16 +124,6 @@ export function ratingViews(film: Film, order: RatingKey[]): RatingView[] {
       },
     ];
   });
-}
-
-/** The list row's rating: Letterboxd, or the sort's rating when sorting by one. */
-export function rowRating(
-  film: Film,
-  state: Pick<ViewState, "sort">,
-): { short: string; value: string } {
-  const rating = RATINGS.find((item) => item.key === state.sort) ?? RATINGS[0]!;
-  const value = film.ra[rating.key]?.value;
-  return { short: rating.short, value: value == null ? "–" : String(value) };
 }
 
 /** "TUESDAY, 10 NOVEMBER 2026" — set in capitals by the screen, as in the mock-up. */

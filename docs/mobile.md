@@ -9,8 +9,8 @@ Status (17 December 2026): PRs 1–5 of the plan are merged (#70–#74), plus th
 (#75), first layout/speed fixes (#76) and all six phone-polish fixes (#78–#83). The approved
 navigation uses Films, Discover, Friends and Account. Discover contains Browse, Events and
 Radar, with category overviews and independently filtered results. Account → Calendar lists
-saved screenings (plan 04A); Friends and Account → Settings are explicit placeholders pending
-their account integrations.
+saved screenings (plan 04A) and Account → Settings has the display choices (plan 05A); Friends
+is an explicit placeholder pending its account integration.
 Profile supports email-code sign-in, secure sessions, Readograph username editing, sign-out
 and account deletion.
 The app is unreleased. Physical-phone checks remain open, including all iOS runtime checks.
@@ -36,7 +36,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
 4. Account → Calendar: save/remove screenings, phone calendar and ICS export. Done in 04A
    and 04B (see "Saved screenings" and "Phone calendar and .ics" below); iOS runtime checks
    and a check of the pre-filled Android editor with a signed-in calendar app remain.
-5. Display preferences and analytics consent (off by default).
+5. Display preferences, weekly email settings and analytics consent (off by default). Display
+   choices are done in 05A (see "Display settings" below); 05B email settings and 05C
+   analytics consent remain.
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
 
 Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
@@ -409,6 +411,29 @@ possible in this session. The `.ics` contents, UID stability, folding, unknown e
 outcomes are covered by `export.test.ts`. Still pending: the Android editor with a signed-in
 calendar app, an `.ics` import into a calendar app, iOS 17+ EKEventEditViewController
 (saved/cancelled), iOS 16 fallback, the iOS share sheet, and physical phones.
+
+## Display settings (plan 05A)
+
+- `src/display/display.ts` holds the pure rules and `src/display/provider.tsx` the state, above
+  every tab. The state starts from a copy of core's `DEFAULT_DISPLAY` and is never written to
+  storage, so a new app process starts from the defaults; the session token, guest cinemas and
+  the stored List/Posters choice keep their own persistence.
+- Account → Settings (`src/settings/`, board "05 · Settings") offers Title and original title /
+  Title only / Original title, the rating order with up and down buttons (disabled at the ends,
+  announced to screen readers), Hide ratings in My watchlist, and links to the website's Privacy
+  and What's new pages.
+- Films, Radar, Events, film details and the List ⇄ Posters morph read the same state. Title
+  sorting and its tie-breaks use the displayed title. A list row shows the first rating in the
+  reader's order, or the rating an explicitly chosen rating sort uses. With Hide ratings on and
+  the view's own My watchlist filter selected, rows, their accessibility labels and the detail
+  screen show no rating; the chosen sort and the catalogue data are unchanged.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1 with seeded
+`watchlist_items`: each title mode in Films, Radar and details, a reordered rating in rows and
+details, Hide ratings with My watchlist on and off (list, row labels from `uiautomator`, details,
+List ⇄ Posters frames), defaults after the app reloaded with the reader still signed in, the
+Privacy link, and 1.6× text. Still pending: TalkBack/VoiceOver reading of the radio group and
+the move announcements, iOS runtime and physical phones.
 
 ## Catalogue loading (plan section B)
 

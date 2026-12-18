@@ -10,7 +10,6 @@ import {
 } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { DEFAULT_DISPLAY } from "@readograph/core/display";
 import { filmProviderLinks } from "@readograph/core/film-links";
 import { shareUrl } from "@readograph/core/sharing";
 import { SITE_ORIGIN } from "@readograph/core/site";
@@ -28,6 +27,8 @@ import {
 } from "@/films/present";
 import { ZoomTarget } from "@/films/detail-link";
 import { useView } from "@/films/view-context";
+import { titleLines } from "@/display/display";
+import { useViewDisplay } from "@/display/provider";
 import { ON_WATCHLIST } from "@/watchlist/marker";
 import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 import { useNow } from "@/films/use-now";
@@ -104,9 +105,12 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
     [data, meta, state, now],
   );
   const venues = useMemo(() => new Map(meta.venues.map((venue) => [venue.id, venue])), [meta]);
-  const ratings = ratingViews(film, DEFAULT_DISPLAY.ratingOrder);
+  // The same display as the list behind it: its title choice, its rating order, and no ratings
+  // while Hide ratings in My watchlist applies to this view (plan 05A).
+  const display = useViewDisplay(state);
+  const ratings = ratingViews(film, display.ratingOrder);
   const [letterboxd, imdb] = filmProviderLinks(film);
-  const original = film.o_ti && film.o_ti !== film.ti ? film.o_ti : null;
+  const { title, original } = titleLines(film, display.titleMode);
 
   return (
     <ScrollView
@@ -114,7 +118,7 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
     >
-      <Stack.Screen options={{ title: film.ti }} />
+      <Stack.Screen options={{ title }} />
       <View style={styles.top}>
         <ZoomTarget>
           <Animated.View entering={posterEntering}>
@@ -123,7 +127,7 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
         </ZoomTarget>
         <View style={styles.facts}>
           <Text size={6} weight="medium" accessibilityRole="header">
-            {film.ti}
+            {title}
           </Text>
           {original ? <Text tone="muted">{original}</Text> : null}
           {film.di.length ? (
@@ -139,28 +143,30 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
         </View>
       </View>
 
-      <View style={styles.ratings} accessibilityRole="list">
-        {ratings.map((rating) => (
-          <Pressable
-            key={rating.key}
-            disabled={!rating.url}
-            onPress={() => rating.url && void openLink(rating.url)}
-            accessibilityRole={rating.url ? "link" : "text"}
-            accessibilityLabel={`${rating.name}: ${rating.value === "–" ? "not rated" : `${rating.value}${rating.scale}`}`}
-            style={[styles.rating, fontScale > 1.2 && styles.ratingWide]}
-          >
-            <Text size={1} tone="muted">
-              {rating.short}
-            </Text>
-            <Text size={4} weight="medium">
-              {rating.value}
-              <Text size={2} tone="muted">
-                {rating.scale}
+      {ratings.length ? (
+        <View style={styles.ratings} accessibilityRole="list">
+          {ratings.map((rating) => (
+            <Pressable
+              key={rating.key}
+              disabled={!rating.url}
+              onPress={() => rating.url && void openLink(rating.url)}
+              accessibilityRole={rating.url ? "link" : "text"}
+              accessibilityLabel={`${rating.name}: ${rating.value === "–" ? "not rated" : `${rating.value}${rating.scale}`}`}
+              style={[styles.rating, fontScale > 1.2 && styles.ratingWide]}
+            >
+              <Text size={1} tone="muted">
+                {rating.short}
               </Text>
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+              <Text size={4} weight="medium">
+                {rating.value}
+                <Text size={2} tone="muted">
+                  {rating.scale}
+                </Text>
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
 
       <View style={styles.actions}>
         {film.tr ? <Action label="Trailer" onPress={() => void openLink(film.tr!)} /> : null}

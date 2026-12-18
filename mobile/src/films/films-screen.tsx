@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { FlashList, type FlashListRef } from "@shopify/flash-list";
-import { DEFAULT_DISPLAY, supportsPosters, type FilmView } from "@readograph/core/display";
+import { supportsPosters, type FilmView } from "@readograph/core/display";
 import type { Film } from "@readograph/core/data";
 import { useCatalogue, useCatalogueStore } from "@/catalogue/provider";
 import { CatalogueStatus } from "@/catalogue/status";
@@ -16,7 +16,9 @@ import { releaseGridRowHeights } from "@/films/grid-heights";
 import { gridPoster } from "@/films/morph";
 import { MorphOverlay } from "@/films/morph-overlay";
 import { PosterCell } from "@/films/poster-cell";
-import { directorLine, nextScreening, rowRating } from "@/films/present";
+import { directorLine, nextScreening } from "@/films/present";
+import { listRating } from "@/display/display";
+import { useViewDisplay } from "@/display/provider";
 import { filmCount, gridColumns, listItems, type ListItem } from "@/films/rows";
 import { SortMenu } from "@/films/sort-menu";
 import { useMorph } from "@/films/use-morph";
@@ -45,16 +47,19 @@ export default function FilmsScreen() {
   const state = useView();
   const now = useNow();
   const { width } = useWindowDimensions();
-  const display = DEFAULT_DISPLAY;
+  // Title display, rating order and Hide ratings in My watchlist (plan 05A). The list rows and
+  // the morph overlay's rows read this one object, so a morph never shows another title or a
+  // hidden rating.
+  const display = useViewDisplay(state);
   const listRef = useRef<FlashListRef<ListItem>>(null);
 
   const personal = usePersonal();
   const marks = watchlistMarks(personal.watchlist);
   const films = useMemo(
-    () => (catalogue ? filmResults(catalogue, state, now, personal) : []),
-    [catalogue, state, now, personal],
+    () => (catalogue ? filmResults(catalogue, state, now, personal, display.titleMode) : []),
+    [catalogue, state, now, personal, display.titleMode],
   );
-  const extraData = useMemo(() => ({ state, marks }), [state, marks]);
+  const extraData = useMemo(() => ({ state, marks, display }), [state, marks, display]);
   // See my watchlist (and plan 06's comparisons) start the list again at its first result.
   useScrollToTopOnReset(listRef);
   const items = useMemo(() => listItems(films, state), [films, state]);
@@ -94,13 +99,13 @@ export default function FilmsScreen() {
           titleMode={display.titleMode}
           director={directorLine(film)}
           next={nextScreening(film, catalogue.meta, state, now)}
-          rating={rowRating(film, state)}
+          rating={listRating(film, state, display.ratingOrder)}
           href={detailHref(route, film)}
           marked={!!marks?.has(film.id)}
           posterHidden
         />
       ) : null,
-    [catalogue, display.titleMode, state, now, route, marks],
+    [catalogue, display, state, now, route, marks],
   );
 
   if (!catalogue)
@@ -194,7 +199,7 @@ export default function FilmsScreen() {
                 titleMode={display.titleMode}
                 director={directorLine(item.film)}
                 next={nextScreening(item.film, catalogue.meta, state, now)}
-                rating={rowRating(item.film, state)}
+                rating={listRating(item.film, state, display.ratingOrder)}
                 href={detailHref(route, item.film)}
                 canOpen={() => !morph.busy()}
                 marked={!!marks?.has(item.film.id)}

@@ -1,7 +1,7 @@
 import { selectFilms, sortFilms, type ViewState } from "@readograph/core/catalogue";
 import type { Catalogue } from "@readograph/core/catalogue-loader";
 import type { EventOccurrence, FacetKey, Film } from "@readograph/core/data";
-import { DEFAULT_DISPLAY } from "@readograph/core/display";
+import { DEFAULT_DISPLAY, type TitleMode } from "@readograph/core/display";
 import { eventFacetCounts, matchingEvents } from "@readograph/core/event-view";
 import { facetCounts, filterFilms } from "@readograph/core/filters";
 import { radarEntries, radarFilms, type RadarEntry } from "@readograph/core/radar";
@@ -71,12 +71,17 @@ function recall<T>(
     : undefined;
 }
 
-/** The Films list: `sortFilms(filterFilms(selectFilms(films, state)))`. */
+/**
+ * The Films list: `sortFilms(filterFilms(selectFilms(films, state)))`. Title sorting and its
+ * tie-breaks use the title the reader sees (`titleMode`, plan 05A); a title choice changes only
+ * the order, never which films match, so the remembered count stays valid across it.
+ */
 export function filmResults(
   catalogue: Catalogue,
   state: ViewState,
   now: Date,
   personal: Personal = NO_PERSONAL,
+  titleMode: TitleMode = DEFAULT_DISPLAY.titleMode,
 ): Film[] {
   // My cinemas with no cinemas shows setup, never every cinema (plan 02B); the same for a
   // watchlist that cannot be used (plan 03).
@@ -88,13 +93,7 @@ export function filmResults(
     state,
     now,
   );
-  const value = sortFilms(
-    selected,
-    state.sort,
-    state.direction,
-    undefined,
-    DEFAULT_DISPLAY.titleMode,
-  );
+  const value = sortFilms(selected, state.sort, state.direction, undefined, titleMode);
   remembered.films = { catalogue, state, personal, time: now.getTime(), value };
   return value;
 }
@@ -124,6 +123,7 @@ export function radarResults(
   state: ViewState,
   now: Date,
   personal: Personal = NO_PERSONAL,
+  titleMode: TitleMode = DEFAULT_DISPLAY.titleMode,
 ): Film[] {
   const ids = watchlistFilter(state, personal);
   if (myCinemasUnavailable(state, catalogue.meta) || ids === "unavailable") return [];
@@ -141,7 +141,7 @@ export function radarResults(
     section,
     now,
     undefined,
-    DEFAULT_DISPLAY.titleMode,
+    titleMode,
   );
   remembered.radar = { catalogue, state, personal, time: now.getTime(), value };
   return value;
