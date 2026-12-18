@@ -41,8 +41,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    settings", "Weekly email settings" and "Analytics consent" below). The public privacy page
    still describes only the website's analytics; update it in plan 07's privacy pull request.
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs. Saved
-   friendships are done in 06A (see "Friends" below); 06B (ad hoc public lists and Find a
-   film together) and 06C (the Films comparison chip) remain.
+   friendships are done in 06A and Find a film together with public lists in 06B (see
+   "Friends" and "Find a film together" below); 06C (showing the result as a Films chip)
+   remains, and until it merges the sheet's Show button stays disabled.
 
 Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
 project and physical test devices are not available yet; the
@@ -548,6 +549,43 @@ removal with the API stopped and its retry, the last-good banner and Try again, 
 text. Store tests cover list batching, revocation during a read, malformed responses,
 serialised mutations and late replies after an account change. Still pending: iOS (action
 sheet, share sheet, header button), TalkBack/VoiceOver and physical phones.
+
+## Find a film together (plan 06B)
+
+- `src/friends/comparison.ts` is the pure selector. Sources have explicit keys: `you`,
+  `f:<friend ID>` and `t:<Letterboxd username>`. On everyone's list is the intersection of the
+  ticked lists, On anyone's list the union; the reader's own list is one source like any
+  other. Nothing ticked, a list still loading and an unusable list are their own results,
+  never every film and never an empty success. Duplicate keys count once; at most 20 lists.
+- `src/friends/together-store.ts` keeps the ticks, the mode and public lists in memory for the
+  app session (Films and back keeps them; restarting the app, signing in or out or changing
+  account clears them). Public lists are read only through `POST /api/watchlists/public`, page
+  by page, without the reader's session; every page must match the first page's count and
+  page total and add new films, and the total must match the count. A Retry-After of up to
+  15 seconds is waited out with a cancellable timer (four retries at most); a longer one fails
+  with the time to try again. Cancel and a failed re-read keep an earlier good copy and never
+  publish part of a list. Nothing is saved, no friend request is sent and `/api/me` is never
+  touched.
+- `src/friends/together-sheet.tsx` (board "06 · Find a film together"): the iOS page sheet or
+  an Android bottom sheet over a dimmed backdrop. Who's coming has You (ticked by default when
+  the reader's list is usable; otherwise disabled with the reason), each accepted friend
+  (disabled with the reason when there is no usable import), public lists with progress,
+  Cancel, Retry and Remove, and "+ Add someone by Letterboxd username". On everyone's list /
+  On anyone's list is a radio group; the heading counts films with a screening listed. Reset
+  restores the default ticks and mode and keeps public lists unticked. Opened from the Friends
+  footer, the no-friends and guest states (Compare Letterboxd watchlists) and a friend's
+  Compare with more friends (that friend ticked). A friend who is removed is unticked.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1, with public lists
+served from rows inserted into the local `public_watchlist_pages` cache (no Letterboxd
+requests): Everyone and Anyone with You on and off, an added public list, an empty public
+list giving 0 films, a list whose pages change (failed, Retry, Remove), nothing ticked,
+Reset, a friend without an import disabled, Compare with more friends, a guest comparing a
+public list, the lists cleared by restarting the app and by signing in, the keyboard and
+1.6× text. Store tests cover pagination, page/count changes, duplicates, malformed replies,
+429 waits and limits, cancellation, upstream failure, the 20-list limit with You, and
+account changes. Still pending: iOS (page sheet, keyboard), TalkBack/VoiceOver for the
+checkbox and radio roles, reading a real public Letterboxd list, and physical phones.
 
 ## Catalogue loading (plan section B)
 

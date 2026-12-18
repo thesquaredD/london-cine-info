@@ -18,6 +18,9 @@ import { importDate, sharedFilmIds } from "./overlap";
 import { Avatar, FriendsFeedback, GroupLabel, friendStyles } from "./parts";
 import { useFriends, useFriendsRefresh, useFriendsStore } from "./provider";
 import { useConfirm } from "./requests-screen";
+import { useOpenTogether } from "./together";
+import { friendKey } from "./comparison";
+import { AccountButton } from "@/account/controls";
 import type { FriendList } from "./store";
 import type { Friend } from "@readograph/core/friends";
 import { friendDetail } from "./friends-screen";
@@ -37,6 +40,7 @@ export function FriendScreen() {
   const { catalogue } = useCatalogue();
   const { watchlist: own } = usePersonal();
   const { ask, sheet } = useConfirm();
+  const openTogether = useOpenTogether();
   const [view] = useState(() => initialView("/"));
   const display = useViewDisplay(view);
   const now = useNow();
@@ -133,6 +137,14 @@ export function FriendScreen() {
       ) : (
         <SharedUnavailable friend={friend} list={list} />
       )}
+      <View style={styles.actions}>
+        <AccountButton
+          label="Compare with more friends"
+          onPress={() =>
+            openTogether({ select: { keys: [friendKey(friend.id)], you: "default", mode: "all" } })
+          }
+        />
+      </View>
       <View style={styles.remove}>
         <Pressable
           accessibilityRole="button"
@@ -217,7 +229,8 @@ const styles = StyleSheet.create({
     paddingTop: space.l,
   },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.rowLine },
-  remove: { paddingHorizontal: space.l, paddingTop: space.xl },
+  actions: { paddingHorizontal: space.l, paddingTop: space.l, gap: space.m },
+  remove: { paddingHorizontal: space.l, paddingTop: space.m },
   quiet: { minHeight: touchTarget, justifyContent: "center", alignSelf: "flex-start" },
   pressed: { opacity: 0.6 },
 });

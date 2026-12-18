@@ -9,7 +9,7 @@ import { ViewStoresProvider } from "@/films/view-context";
 import { colors, fonts } from "@/ui/tokens";
 import { SessionProvider } from "@/session/provider";
 import { WatchlistProvider } from "@/watchlist/provider";
-import { FriendsProvider } from "@/friends/provider";
+import { FriendsRoot } from "@/friends/root";
 import { CinemasProvider } from "@/cinemas/provider";
 import { CalendarProvider } from "@/calendar/provider";
 import { MyCinemasSync } from "@/cinemas/sync";
@@ -49,12 +49,12 @@ export default function RootLayout() {
             <CinemasProvider>
               <CalendarProvider>
                 <EmailSettingsProvider>
-                  <FriendsProvider>
-                    <CatalogueProvider>
-                      <ViewStoresProvider>
-                        <DisplayProvider>
-                          <MyCinemasSync />
-                          <SeeMyWatchlistCommand />
+                  <CatalogueProvider>
+                    <ViewStoresProvider>
+                      <DisplayProvider>
+                        <MyCinemasSync />
+                        <SeeMyWatchlistCommand />
+                        <FriendsRoot>
                           <AndroidFiltersProvider>
                             <StatusBar style="light" />
                             <Stack
@@ -76,10 +76,10 @@ export default function RootLayout() {
                               />
                             </Stack>
                           </AndroidFiltersProvider>
-                        </DisplayProvider>
-                      </ViewStoresProvider>
-                    </CatalogueProvider>
-                  </FriendsProvider>
+                        </FriendsRoot>
+                      </DisplayProvider>
+                    </ViewStoresProvider>
+                  </CatalogueProvider>
                 </EmailSettingsProvider>
               </CalendarProvider>
             </CinemasProvider>
