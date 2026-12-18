@@ -1,5 +1,5 @@
 import { AccountError, type Account } from "@readograph/core/account";
-import type { AccountApi } from "./api";
+import { AccountRequestCancelled, type AccountApi, type AccountRequestOptions } from "./api";
 
 export interface SessionStorage {
   read(): Promise<string | null>;
@@ -7,7 +7,14 @@ export interface SessionStorage {
   clear(): Promise<void>;
 }
 
+export type SessionRequestOptions = AccountRequestOptions & {
+  /** Bind a resource provider's callback to the identity it was created for. */
+  expectedAuthGeneration?: number;
+};
+
 export type SessionState = {
+  /** Resource stores invalidate snapshots whenever this generation changes. */
+  authGeneration: number;
   user: Account | null;
   hasSession: boolean;
   loading: boolean;
@@ -21,11 +28,12 @@ const expired = "Your session has expired. Please sign in again.";
 const validSession = (value: unknown): value is string =>
   typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
-/** All account work is serialised, including foreground reads and secure-storage writes. */
+/** Auth/profile work is serialised; resources use independent generation-bound requests. */
 export function createSessionStore(api: AccountApi, storage: SessionStorage) {
   let session: string | null = null;
   let started = false;
   let state: SessionState = {
+    authGeneration: 0,
     user: null,
     hasSession: false,
     loading: true,
@@ -35,6 +43,7 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
     retryAt: null,
   };
   const listeners = new Set<() => void>();
+  const resources = new Set<AbortController>();
   const update = (change: Partial<SessionState>) => {
     state = { ...state, ...change };
     listeners.forEach((listener) => listener());
@@ -48,7 +57,16 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
       );
     }
     session = null;
-    update({ user: null, hasSession: false });
+    invalidate({ user: null, hasSession: false });
+  };
+  const invalidate = (change: Partial<SessionState> = {}) => {
+    const obsolete = [...resources];
+    update({ ...change, authGeneration: state.authGeneration + 1 });
+    obsolete.forEach((controller) => controller.abort());
+  };
+  const install = (value: string) => {
+    session = value;
+    invalidate({ user: null, hasSession: true });
   };
   const loadUser = async () => {
     const result = await api<{ user: Account | null }>("/api/me", "GET", undefined, session);
@@ -72,7 +90,7 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
     } catch (error) {
       let failure = error;
       if (error instanceof AccountError && error.status === 401) {
-        update({ user: null });
+        invalidate({ user: null });
         try {
           await clear();
         } catch (cleanupError) {
@@ -88,6 +106,21 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
       update({ busy: "", loading: false });
     }
   };
+  // Auth/profile mutations use api directly, so waiting here cannot wait on this request.
+  const whenIdle = (signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+      const finish = () => {
+        if (signal.aborted || !state.busy) {
+          listeners.delete(finish);
+          signal.removeEventListener("abort", finish);
+          if (signal.aborted) reject(new AccountRequestCancelled());
+          else resolve();
+        }
+      };
+      listeners.add(finish);
+      signal.addEventListener("abort", finish, { once: true });
+      finish();
+    });
   return {
     getState: () => state,
     subscribe(listener: () => void) {
@@ -95,6 +128,56 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
       return () => {
         listeners.delete(listener);
       };
+    },
+    /** Authenticated resource work has its own cancellation and never occupies auth busy. */
+    async request<T>(
+      path: string,
+      method = "GET",
+      body?: unknown,
+      options?: SessionRequestOptions,
+    ): Promise<T> {
+      if (
+        options?.signal?.aborted ||
+        (options?.expectedAuthGeneration !== undefined &&
+          options.expectedAuthGeneration !== state.authGeneration)
+      )
+        throw new AccountRequestCancelled();
+      if (!session) throw new AccountError(expired, 401);
+      if (!path.startsWith("/api/") || path.includes("\\"))
+        throw new AccountError("Choose a valid account endpoint.");
+      const current = state.authGeneration;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      options?.signal?.addEventListener("abort", cancel, { once: true });
+      if (options?.signal?.aborted) controller.abort();
+      resources.add(controller);
+      const check = () => {
+        if (current !== state.authGeneration || controller.signal.aborted)
+          throw new AccountRequestCancelled();
+      };
+      try {
+        check();
+        const result = await api<T>(path, method, body, session, { signal: controller.signal });
+        check();
+        return result;
+      } catch (error) {
+        check();
+        if (error instanceof AccountError && error.status === 401) {
+          await whenIdle(controller.signal);
+          check();
+          while (state.busy) {
+            await whenIdle(controller.signal);
+            check();
+          }
+          await perform("expire", async () => {
+            throw new AccountError(expired, 401);
+          });
+        }
+        throw error;
+      } finally {
+        resources.delete(controller);
+        options?.signal?.removeEventListener("abort", cancel);
+      }
     },
     async start() {
       if (started) return;
@@ -111,8 +194,7 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
           await clear();
           return;
         }
-        session = stored;
-        update({ hasSession: true });
+        install(stored);
         await loadUser();
       });
     },
@@ -150,8 +232,7 @@ export function createSessionStore(api: AccountApi, storage: SessionStorage) {
             "This phone could not save your session. Request a new email to try again.",
           );
         }
-        session = result.session;
-        update({ hasSession: true });
+        install(result.session);
         await loadUser();
       });
     },
