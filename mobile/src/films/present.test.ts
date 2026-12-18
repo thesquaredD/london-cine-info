@@ -241,6 +241,19 @@ describe("film detail", () => {
     expect(bookingLabel({ bookingFallback: true, soldOut: false })).toBe("Details");
     expect(bookingLabel({ bookingFallback: false, soldOut: true })).toBe("Details");
   });
+
+  it.each([
+    ["2", ["Screen 2"]],
+    [" 12 ", ["Screen 12"]],
+    ["Screen 3", ["Screen 3"]],
+    ["NFT1", ["NFT1"]],
+    ["IMAX: The Ronson Theatre", ["IMAX: The Ronson Theatre"]],
+    ["Cinema 2", ["Cinema 2"]],
+    ["", []],
+    ["  ", []],
+  ])("labels auditorium %j without changing named screens", (screen, expected) => {
+    expect(screeningTags(showtime({ screen }), meta)).toEqual(expected);
+  });
 });
 
 describe("view store", () => {

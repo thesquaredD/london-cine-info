@@ -149,7 +149,9 @@ export function screeningTags(row: Showtime, meta: DataMeta): string[] {
     ...(row.soldOut ? ["Sold out"] : []),
     ...row.formats.filter((format) => format !== "standard").map((id) => label("format", id)),
     ...row.accessibility.map((id) => label("accessibility", id)),
-    ...(row.screen ? [row.screen] : []),
+    ...(row.screen?.trim()
+      ? [/^\d+$/.test(row.screen.trim()) ? `Screen ${row.screen.trim()}` : row.screen]
+      : []),
   ];
 }
 
