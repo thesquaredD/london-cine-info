@@ -81,7 +81,15 @@ export function useCinemas(): CinemasSnapshot {
   return useMemo(
     () =>
       stale
-        ? { ...state, venues: [], acknowledged: [], loading: true, dirty: false, error: "" }
+        ? {
+            ...state,
+            venues: [],
+            acknowledged: [],
+            version: null,
+            loading: true,
+            dirty: false,
+            error: "",
+          }
         : state,
     [state, stale],
   );

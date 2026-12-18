@@ -29,6 +29,8 @@ import {
   type PickerOrder,
   type PickerVenue,
 } from "./my-cinemas";
+import { useSession } from "@/session/provider";
+import { commitPicker, type PickerTarget } from "./commit";
 import { useCinemas, useCinemasStore } from "./provider";
 
 type Place =
@@ -58,6 +60,7 @@ export function CinemaPicker({
   onBack,
   onClose,
   onSaved,
+  target,
   registerCancel,
 }: {
   meta: DataMeta;
@@ -65,8 +68,10 @@ export function CinemaPicker({
   /** Back and Cancel: return to the Filters root. */
   onBack: () => void;
   onClose: () => void;
-  /** Called once the save succeeded, with the saved IDs. */
-  onSaved: (venues: string[]) => void;
+  /** Called once the save succeeded and `target` has My cinemas on, while the panel is open. */
+  onSaved: () => void;
+  /** The list store that opened the sheet; the only one a save may change. */
+  target: PickerTarget;
   /** Lets the sheet route Android Back through this panel's cancel. */
   registerCancel: (cancel: (() => void) | null) => void;
 }) {
@@ -75,6 +80,9 @@ export function CinemaPicker({
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<string[]>(() => [...cinemas.acknowledged]);
   const touched = useRef(false);
+  // The account version the draft starts from; Save sends it, so a newer set saved on another
+  // device in the meantime returns 409 instead of being replaced (plan 02A.4).
+  const base = useRef<number | null>(cinemas.version);
   const [search, setSearch] = useState("");
   const [place, setPlace] = useState<Place>({ kind: "checking" });
   const [order, setOrder] = useState<PickerOrder>("borough");
@@ -92,8 +100,20 @@ export function CinemaPicker({
   // the reader has already changed it.
   const acknowledgedKey = cinemas.acknowledged.join("\n");
   useEffect(() => {
-    if (!touched.current) setDraft(acknowledgedKey ? acknowledgedKey.split("\n") : []);
-  }, [acknowledgedKey]);
+    if (!touched.current) {
+      setDraft(acknowledgedKey ? acknowledgedKey.split("\n") : []);
+      base.current = store.getState().version;
+    }
+  }, [acknowledgedKey, store]);
+
+  // Sign-out, account switch or expiry while open: this draft belongs to the previous identity,
+  // so it is dropped and the sheet returns to the Filters root.
+  const { user, authGeneration } = useSession();
+  const identity = `${user?.id ?? ""}:${user ? authGeneration : ""}`;
+  const openedAs = useRef(identity);
+  useEffect(() => {
+    if (identity !== openedAs.current) onBack();
+  }, [identity, onBack]);
 
   const locate = useCallback(async () => {
     setPlace({ kind: "locating" });
@@ -169,6 +189,7 @@ export function CinemaPicker({
         void store.discardAndReload().then((ok) => {
           if (!ok || !live.current) return;
           touched.current = false;
+          base.current = store.getState().version;
           setDraft([...store.getState().acknowledged]);
           setReviewNote("");
         });
@@ -179,6 +200,8 @@ export function CinemaPicker({
       onPress: () => {
         void store.discardAndReload().then((ok) => {
           if (!ok || !live.current) return;
+          // Reviewed: the next Save deliberately replaces the version just loaded.
+          base.current = store.getState().version;
           const saved = store.getState().acknowledged.map((id) => chosenLabel(meta, id));
           setReviewNote(
             saved.length
@@ -201,15 +224,14 @@ export function CinemaPicker({
     if (cinemas.conflict) return resolve();
     if (cinemas.busy || cinemas.loading) return;
     setReviewNote("");
-    if (!store.edit(draft)) return;
-    const ok = await store.save();
+    const result = await commitPicker(store, draft, base.current, target);
     if (!live.current) return;
-    if (ok) {
+    if (result === "saved") {
       AccessibilityInfo.announceForAccessibility(
         draft.length ? "My cinemas saved" : "My cinemas cleared",
       );
-      onSaved([...draft]);
-    } else if (store.getState().conflict) resolve();
+      onSaved();
+    } else if (result === "conflict") resolve();
   };
 
   const placeAction = (() => {

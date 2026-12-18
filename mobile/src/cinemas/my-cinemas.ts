@@ -136,9 +136,28 @@ export function syncMyCinemas(
   };
 }
 
-/** My cinemas is on but there is no cinema to show: the list shows setup, never all cinemas. */
-export function myCinemasUnavailable(state: ViewState): boolean {
-  return !!state.myCinemas && !state.filters.venue?.length;
+const listedIds = new WeakMap<object, Set<string>>();
+function listed(meta: Pick<DataMeta, "venues">): Set<string> {
+  let ids = listedIds.get(meta);
+  if (!ids) {
+    ids = new Set(meta.venues.map((venue) => venue.id));
+    listedIds.set(meta, ids);
+  }
+  return ids;
+}
+
+/** How many of the chosen cinemas today's programme lists. Stored IDs themselves are kept. */
+export function usableCinemaCount(state: ViewState, meta: Pick<DataMeta, "venues">): number {
+  const ids = listed(meta);
+  return (state.filters.venue ?? []).filter((id) => ids.has(id)).length;
+}
+
+/**
+ * My cinemas is on but no chosen cinema is listed today (none chosen, or only cinemas missing
+ * from the programme): the list shows setup, never all cinemas.
+ */
+export function myCinemasUnavailable(state: ViewState, meta: Pick<DataMeta, "venues">): boolean {
+  return !!state.myCinemas && usableCinemaCount(state, meta) === 0;
 }
 
 /**
@@ -158,4 +177,13 @@ export function mobileShortcuts(items: ShortcutItem[], loading: boolean): Shortc
   return nearby < 0
     ? [...items, setup]
     : [...items.slice(0, nearby), setup, ...items.slice(nearby)];
+}
+
+/** The Filters root line while My cinemas is on. */
+export function myCinemasSummary(state: ViewState, meta: Pick<DataMeta, "venues">): string {
+  const chosen = state.filters.venue?.length ?? 0;
+  const usable = usableCinemaCount(state, meta);
+  if (!chosen) return "My cinemas · none chosen";
+  if (!usable) return "My cinemas · none listed now";
+  return `My cinemas · ${usable} ${usable === 1 ? "cinema" : "cinemas"}`;
 }

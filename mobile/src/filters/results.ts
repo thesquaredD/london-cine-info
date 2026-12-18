@@ -54,7 +54,7 @@ function recall<T>(
 /** The Films list: `sortFilms(filterFilms(selectFilms(films, state)))`. */
 export function filmResults(catalogue: Catalogue, state: ViewState, now: Date): Film[] {
   // My cinemas with no cinemas shows setup, never every cinema (plan 02B).
-  if (myCinemasUnavailable(state)) return [];
+  if (myCinemasUnavailable(state, catalogue.meta)) return [];
   const selected = filterFilms(selectFilms(catalogue.films, state), catalogue.meta, state, now);
   const value = sortFilms(
     selected,
@@ -68,7 +68,7 @@ export function filmResults(catalogue: Catalogue, state: ViewState, now: Date): 
 }
 
 export function eventResults(catalogue: Catalogue, state: ViewState, now: Date): EventOccurrence[] {
-  if (myCinemasUnavailable(state)) return [];
+  if (myCinemasUnavailable(state, catalogue.meta)) return [];
   const value = matchingEvents(catalogue.events, catalogue.films, catalogue.meta, state, now);
   remembered.events = { catalogue, state, time: now.getTime(), value };
   return value;
@@ -80,7 +80,7 @@ export function radarResults(
   state: ViewState,
   now: Date,
 ): Film[] {
-  if (myCinemasUnavailable(state)) return [];
+  if (myCinemasUnavailable(state, catalogue.meta)) return [];
   const section = radarSection(state);
   const value = radarFilms(
     entries,
@@ -137,6 +137,8 @@ export function optionCounts(
   now: Date,
   facet: FacetKey,
 ): Map<string, number> {
+  // The list shows no films then, so no option may claim any.
+  if (myCinemasUnavailable(state, catalogue.meta)) return new Map();
   if (kind === "events")
     return eventFacetCounts(catalogue.events, catalogue.films, catalogue.meta, state, now, [facet])[
       facet
@@ -157,6 +159,8 @@ export function decadeCounts(
   state: ViewState,
   now: Date,
 ): { decade: number; count: number }[] {
+  if (myCinemasUnavailable(state, catalogue.meta))
+    return catalogueDecades(catalogue.films).map((decade) => ({ decade, count: 0 }));
   const withoutYears = { ...state, decades: [], years: [], radarSection: undefined };
   const films =
     kind === "events"

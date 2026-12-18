@@ -63,6 +63,8 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
   let remote: CinemaPreferences | null = null;
   let draft: string[] | null = null;
   let guestDraft: string[] | null = null;
+  /** The account version a pending draft is based on; kept for retries. */
+  let draftBase: number | null = null;
   let loading = false,
     busy = false,
     conflict = false,
@@ -174,6 +176,7 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
       if (current !== epoch || request !== read) return false;
       if (discardDraft) {
         draft = null;
+        draftBase = null;
         if (!target) guestDraft = null;
         conflict = false;
         saved = false;
@@ -194,8 +197,15 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
       }
     }
   };
-  const save = async (): Promise<boolean> => {
+  /**
+   * `baseVersion` is the account version the draft was started from (the picker captures it
+   * when it opens). A reload while the draft was being edited must not move it: the PUT then
+   * returns 409 instead of silently replacing another device's choices. Without it, the
+   * current acknowledged version is used.
+   */
+  const save = async (baseVersion?: number): Promise<boolean> => {
     if (busy || loading || conflict || !draft || !hydrated || (account && !remote)) return false;
+    if (baseVersion !== undefined) draftBase = baseVersion;
     const current = epoch,
       target = account,
       venues = [...draft];
@@ -209,7 +219,7 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
         const result = preferences(
           await target.request<unknown>("/api/cinemas", "PUT", {
             venues,
-            version: remote!.version,
+            version: draftBase ?? remote!.version,
           }),
         );
         if (current !== epoch) return false;
@@ -227,6 +237,7 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
         if (current !== epoch) return false;
       }
       draft = null;
+      draftBase = null;
       if (!target) guestDraft = null;
       saved = true;
       emit();
@@ -266,6 +277,7 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
       account = next;
       remote = null;
       draft = next ? null : guestDraft;
+      draftBase = null;
       merged = false;
       busy = false;
       loading = false;
@@ -291,11 +303,12 @@ export function createCinemasStore(storage: CinemaStorage, createBrowserId: () =
       if (conflict) return false;
       if (!persisted) await start();
       if (!account && !persisted && !guest) return false;
-      return draft ? save() : reload();
+      return draft ? save(draftBase ?? undefined) : reload();
     },
     discardDraft() {
       if (busy || conflict) return false;
       draft = null;
+      draftBase = null;
       if (!account) guestDraft = null;
       saved = false;
       error = "";

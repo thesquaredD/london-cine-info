@@ -20,7 +20,7 @@ import { SearchField } from "@/films/search-field";
 import { useNow } from "@/films/use-now";
 import { useView, useViewStore } from "@/films/view-context";
 import { NearMePanel } from "@/nearby/near-me-panel";
-import { mobileShortcuts, myCinemasChanges, myCinemasUnavailable } from "@/cinemas/my-cinemas";
+import { mobileShortcuts, myCinemasSummary, myCinemasUnavailable } from "@/cinemas/my-cinemas";
 import { CinemaPicker } from "@/cinemas/picker-panel";
 import { useCinemas } from "@/cinemas/provider";
 import { SheetScrollView } from "@/ui/sheet-components";
@@ -144,11 +144,10 @@ export function FiltersSheet({
         onBack={() => setPanel("filters")}
         onClose={close}
         registerCancel={registerPickerCancel}
-        onSaved={(venues) => {
-          // The originating list's store, read now: the save may have taken a while.
-          store.update(myCinemasChanges(store.getState(), venues));
-          setPanel("filters");
-        }}
+        // The list store this sheet was opened for (Films or that Discover category). The picker
+        // applies the saved cinemas to it, even if the sheet closes while the save runs.
+        target={store}
+        onSaved={() => setPanel("filters")}
       />
     );
 
@@ -305,27 +304,19 @@ export function FiltersSheet({
               }
               onNearby={() => setPanel("nearby")}
             />
-            {state.myCinemas ? (
-              <View style={styles.cinemaContext}>
-                <Text size={2} tone="muted" style={styles.cinemaSummary}>
-                  {myCinemasUnavailable(state)
-                    ? cinemasLoading
-                      ? "My cinemas · loading…"
-                      : "My cinemas · none chosen"
-                    : `My cinemas · ${state.filters.venue!.length} ${state.filters.venue!.length === 1 ? "cinema" : "cinemas"}`}
-                </Text>
-                <Pressable
-                  onPress={() => setPanel("picker")}
-                  disabled={cinemasLoading}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: cinemasLoading }}
-                  style={styles.textButton}
-                >
-                  <Text size={2} tone="brass">
-                    {myCinemasUnavailable(state) ? "Choose cinemas" : "Edit cinemas"}
-                  </Text>
-                </Pressable>
-              </View>
+            {state.myCinemas && catalogue ? (
+              <MyCinemasContext
+                summary={
+                  cinemasLoading && myCinemasUnavailable(state, catalogue.meta)
+                    ? "My cinemas · loading…"
+                    : myCinemasSummary(state, catalogue.meta)
+                }
+                action={
+                  myCinemasUnavailable(state, catalogue.meta) ? "Choose cinemas" : "Edit cinemas"
+                }
+                disabled={cinemasLoading}
+                onPress={() => setPanel("picker")}
+              />
             ) : null}
             <View style={styles.search}>
               <SearchField
@@ -475,6 +466,38 @@ function QuickFilters({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** "My cinemas · 2 cinemas" with Edit cinemas, under the quick filters while it is on. */
+function MyCinemasContext({
+  summary,
+  action,
+  disabled,
+  onPress,
+}: {
+  summary: string;
+  action: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <View style={styles.cinemaContext}>
+      <Text size={2} tone="muted" style={styles.cinemaSummary}>
+        {summary}
+      </Text>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        style={styles.textButton}
+      >
+        <Text size={2} tone="brass">
+          {action}
+        </Text>
+      </Pressable>
     </View>
   );
 }

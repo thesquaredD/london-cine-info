@@ -323,4 +323,20 @@ describe("cinema persistence", () => {
     await x.store.setAccount(null);
     expect(x.store.getState().acknowledged).toEqual(["guest"]);
   });
+  it("retries a failed save against the version the draft was based on", async () => {
+    const x = setup();
+    await x.store.setAccount(x.account());
+    x.request.mockResolvedValueOnce({ venues: ["newer"], version: 2 });
+    await x.store.reload();
+    x.store.edit(["mine"]);
+    x.request.mockRejectedValueOnce(new Error("offline"));
+    expect(await x.store.save(1)).toBe(false);
+    x.request.mockRejectedValueOnce(new AccountError("changed", 409));
+    expect(await x.store.retry()).toBe(false);
+    expect(x.request).toHaveBeenLastCalledWith("/api/cinemas", "PUT", {
+      venues: ["mine"],
+      version: 1,
+    });
+    expect(x.store.getState().conflict).toBe(true);
+  });
 });

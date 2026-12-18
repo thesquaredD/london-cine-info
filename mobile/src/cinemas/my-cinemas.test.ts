@@ -7,7 +7,9 @@ import {
   milesText,
   mobileShortcuts,
   myCinemasChanges,
+  myCinemasSummary,
   myCinemasUnavailable,
+  usableCinemaCount,
   pickerSections,
   pickerVenues,
   saveLabel,
@@ -156,7 +158,7 @@ describe("My cinemas and the list's filters", () => {
       filters: { venue: ["rio", "barbican"] },
     });
     active.update(syncMyCinemas(active.getState(), [])!);
-    expect(myCinemasUnavailable(active.getState())).toBe(true);
+    expect(myCinemasUnavailable(active.getState(), meta)).toBe(true);
   });
   it("keeps My cinemas visible before setup, where it opens setup instead of toggling", () => {
     const items: ShortcutItem[] = [
@@ -171,5 +173,22 @@ describe("My cinemas and the list's filters", () => {
       { id: "cinemas", label: "My cinemas", group: "personal", active: true, changes: {} },
     ];
     expect(mobileShortcuts(configured, false)).toBe(configured);
+  });
+  it("treats a set of cinemas missing from today's programme as unavailable, keeping the IDs", () => {
+    const store = createViewStore(initialView("/"));
+    store.update(myCinemasChanges(store.getState(), ["closed.example", "gone.example"]));
+    const state = store.getState();
+    expect(usableCinemaCount(state, meta)).toBe(0);
+    expect(myCinemasUnavailable(state, meta)).toBe(true);
+    expect(state.filters.venue).toEqual(["closed.example", "gone.example"]);
+    expect(myCinemasSummary(state, meta)).toBe("My cinemas · none listed now");
+    store.update(myCinemasChanges(state, ["closed.example", "rio"]));
+    expect(myCinemasUnavailable(store.getState(), meta)).toBe(false);
+    expect(myCinemasSummary(store.getState(), meta)).toBe("My cinemas · 1 cinema");
+    store.update(myCinemasChanges(store.getState(), []));
+    expect(myCinemasUnavailable(store.getState(), meta)).toBe(false);
+    expect(myCinemasSummary({ ...store.getState(), myCinemas: true }, meta)).toBe(
+      "My cinemas · none chosen",
+    );
   });
 });

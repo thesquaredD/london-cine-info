@@ -254,8 +254,13 @@ runtime and VoiceOver checks, TalkBack, and physical-phone checks.
   borough name in the current order.
 - `MyCinemasSync` (`src/cinemas/sync.tsx`) updates every store with My cinemas on when the saved
   set changes (another device on foreground, sign-in merge, sign-out back to guest choices).
-  `myCinemasUnavailable` makes the results empty when My cinemas is on with no cinemas, and the
-  lists explain it with Turn off My cinemas: no cinemas never means all cinemas.
+  `myCinemasUnavailable` makes the results and facet counts empty when My cinemas is on and no
+  chosen cinema is in today's programme (none chosen, or only unlisted IDs, which stay saved),
+  and the lists explain it with Turn off My cinemas: no cinemas never means all cinemas.
+- The picker saves against the account version it opened with (`commitPicker`), so a newer set
+  from another device that arrives by a foreground reload produces the 409 sheet instead of
+  being overwritten. A sign-in, sign-out or expiry while it is open returns to the Filters root.
+  A save still running when the sheet is closed applies to the list that opened it.
 
 Checked on the Android 14 emulator in Expo Go against local Functions/D1, as a guest and signed
 in: setup explanation, borough and distance order (simulated position −0.0753, 51.5462, Dalston),
