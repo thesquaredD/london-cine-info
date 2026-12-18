@@ -11,15 +11,24 @@ merges. Website behaviour and the existing account/email service remain the base
 
 ## Agreed requirements
 
-| Area         | Required behaviour                                                                                                                                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Letterboxd   | Saving a username starts its import. Stay on Profile. Keep the connected section minimal: last import, Refresh, See my watchlist; show progress/errors when relevant.                                              |
-| My cinemas   | Empty setup opens with an explanation and Choose cinemas. Order by distance when location is allowed, otherwise by borough. Save returns to Filters with My cinemas selected.                                      |
-| My watchlist | See my watchlist opens Films and clears search and other filters. Mark watchlist films during browsing. Keep the shortcut visible before setup and route it to sign-in/Letterboxd setup.                           |
-| Calendar     | Agenda grouped by date. Upcoming by default and a separate Past view. Add to phone calendar is a separate action. After sign-in, readers tap Save again.                                                           |
-| Preferences  | Title display, rating order and Hide watchlist ratings. These three reset on app start. Weekly email preferences work in app Settings and on the website. Analytics starts off.                                    |
-| Friends      | Saved Readograph friends plus ad hoc public Letterboxd comparisons. Everyone by default, Anyone available. Own list selected by default, with an off switch. Results open Films with search/other filters cleared. |
-| Release      | Android public release, after the full queue is complete. No developer accounts, EAS project or physical test devices are available yet. iOS release is later.                                                     |
+| Area         | Required behaviour                                                                                                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Letterboxd   | Saving a username starts its import. Stay on Profile. Keep the connected section minimal: last import, Refresh, See my watchlist; show progress/errors when relevant.                                                        |
+| My cinemas   | Empty setup opens with an explanation and Choose cinemas. Order by distance when location is allowed, otherwise by borough. Save returns to Filters with My cinemas selected.                                                |
+| My watchlist | See my watchlist opens Films and clears search and other filters. Mark watchlist films during browsing. Keep the shortcut visible before setup and route it to sign-in/Letterboxd setup.                                     |
+| Calendar     | Agenda grouped by date. Upcoming by default and a separate Past view. Add to phone calendar is a separate action. After sign-in, readers tap Save again.                                                                     |
+| Preferences  | Title display, rating order and Hide watchlist ratings. These three reset on app start. Weekly email preferences work in app Settings and on the website. Analytics starts off.                                              |
+| Friends      | Saved Readograph friends plus ad hoc public Letterboxd comparisons. On everyone's list by default, On anyone's list available. You ticked by default, can be unticked. Results open Films with search/other filters cleared. |
+| Release      | Android public release, after the full queue is complete. No developer accounts, EAS project or physical test devices are available yet. iOS release is later.                                                               |
+
+## Approved designs
+
+dio approved the screens on the [design canvas](https://claude.ai/artifact/7s9AWLXM8yA9EofancXkjY) on 18 December 2026. Each plan names
+its boards. Where a board and a plan's wording differ, the board wins for layout and copy;
+the plan still governs data, API, state and verification rules. The 01B, 04 and 05 boards
+sketch layout: match the spacing, type and controls of the existing screens they extend,
+as the canvas's first row of emulator screenshots shows. Plan 06 was redesigned on the canvas
+and rewritten to match.
 
 ## Execution order and PR boundaries
 
