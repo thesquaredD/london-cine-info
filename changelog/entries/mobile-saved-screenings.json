@@ -1,0 +1,8 @@
+{
+  "id": "mobile-saved-screenings",
+  "type": "added",
+  "title": "Save screenings you plan to see",
+  "body": "Tap Save under a screening in a film's details or in Events to plan it. Account → Calendar lists your saved screenings by date, with Upcoming and Past views; saving is a plan, not a booking.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

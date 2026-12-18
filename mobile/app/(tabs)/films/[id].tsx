@@ -14,7 +14,7 @@ import { DEFAULT_DISPLAY } from "@readograph/core/display";
 import { filmProviderLinks } from "@readograph/core/film-links";
 import { shareUrl } from "@readograph/core/sharing";
 import { SITE_ORIGIN } from "@readograph/core/site";
-import type { DataMeta, Film, FilmShowtimes, Showtime } from "@readograph/core/data";
+import type { DataMeta, Film, FilmShowtimes, Showtime, Venue } from "@readograph/core/data";
 import { useCatalogue, useCatalogueStore } from "@/catalogue/provider";
 import { CatalogueStatus } from "@/catalogue/status";
 import {
@@ -31,6 +31,8 @@ import { useView } from "@/films/view-context";
 import { ON_WATCHLIST } from "@/watchlist/marker";
 import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 import { useNow } from "@/films/use-now";
+import { calendarInput } from "@/calendar/input";
+import { ScreeningActions } from "@/calendar/screening-actions";
 import { Notice } from "@/ui/notice";
 import { openLink } from "@/ui/open-link";
 import { Poster } from "@/ui/poster";
@@ -101,7 +103,7 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
     () => (data ? screeningDays(data.days, meta, state, now) : []),
     [data, meta, state, now],
   );
-  const venues = useMemo(() => new Map(meta.venues.map((venue) => [venue.id, venue.name])), [meta]);
+  const venues = useMemo(() => new Map(meta.venues.map((venue) => [venue.id, venue])), [meta]);
   const ratings = ratingViews(film, DEFAULT_DISPLAY.ratingOrder);
   const [letterboxd, imdb] = filmProviderLinks(film);
   const original = film.o_ti && film.o_ti !== film.ti ? film.o_ti : null;
@@ -199,8 +201,9 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
               key={`${row.time}-${row.venue}-${index}`}
               film={film}
               row={row}
-              venue={venues.get(row.venue) ?? row.venue}
+              venue={venues.get(row.venue)}
               tags={screeningTags(row, meta)}
+              now={now.getTime()}
             />
           ))}
         </View>
@@ -225,40 +228,54 @@ function Action({ label, hint, onPress }: { label: string; hint?: string; onPres
 function ScreeningLine({
   film,
   row,
-  venue,
+  venue: place,
   tags,
+  now,
 }: {
   film: Film;
   row: Showtime;
-  venue: string;
+  venue: Venue | undefined;
   tags: string[];
+  now: number;
 }) {
   const label = bookingLabel(row);
+  const venue = place?.name ?? row.venue;
+  const input = useMemo(
+    () => calendarInput({ id: film.id, title: film.ti, runtime: film.ru }, row, place),
+    [film.id, film.ti, film.ru, row, place],
+  );
   return (
     <View style={styles.screening}>
-      <View style={styles.screeningText}>
-        <Text size={6} weight="medium">
-          {row.localTime}
-        </Text>
-        <Text style={styles.venue}>{venue}</Text>
-        {tags.length ? (
-          <Text size={2} tone={row.soldOut ? "soldOut" : "muted"} style={styles.tags}>
-            {tags.join(" · ")}
+      <View style={styles.screeningTop}>
+        <View style={styles.screeningText}>
+          <Text size={6} weight="medium">
+            {row.localTime}
           </Text>
-        ) : null}
+          <Text style={styles.venue}>{venue}</Text>
+          {tags.length ? (
+            <Text size={2} tone={row.soldOut ? "soldOut" : "muted"} style={styles.tags}>
+              {tags.join(" · ")}
+            </Text>
+          ) : null}
+        </View>
+        <Pressable
+          onPress={() => void openLink(row.bookingUrl)}
+          accessibilityRole="link"
+          accessibilityLabel={`${label === "Book" ? "Book" : "Screening details for"} ${film.ti} at ${venue} ${row.localTime}`}
+          style={({ pressed }) => [
+            styles.book,
+            label === "Details" && styles.details,
+            pressed && styles.bookPressed,
+          ]}
+        >
+          <Text tone={label === "Book" ? "onRed" : "fg"}>{label} ↗</Text>
+        </Pressable>
       </View>
-      <Pressable
-        onPress={() => void openLink(row.bookingUrl)}
-        accessibilityRole="link"
-        accessibilityLabel={`${label === "Book" ? "Book" : "Screening details for"} ${film.ti} at ${venue} ${row.localTime}`}
-        style={({ pressed }) => [
-          styles.book,
-          label === "Details" && styles.details,
-          pressed && styles.bookPressed,
-        ]}
-      >
-        <Text tone={label === "Book" ? "onRed" : "fg"}>{label} ↗</Text>
-      </Pressable>
+      <ScreeningActions
+        input={input}
+        description={`${film.ti} at ${venue} ${row.localTime}`}
+        now={now}
+      />
     </View>
   );
 }
@@ -299,13 +316,12 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.brassRuleSoft,
   },
   screening: {
-    flexDirection: "row",
-    alignItems: "flex-start",
     gap: space.m,
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.rowLine,
   },
+  screeningTop: { flexDirection: "row", alignItems: "flex-start", gap: space.m },
   screeningText: { flex: 1, minWidth: 0 },
   venue: { marginTop: space.s },
   tags: { marginTop: space.xs },

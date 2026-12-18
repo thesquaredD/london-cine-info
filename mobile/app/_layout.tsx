@@ -10,6 +10,7 @@ import { colors, fonts } from "@/ui/tokens";
 import { SessionProvider } from "@/session/provider";
 import { WatchlistProvider } from "@/watchlist/provider";
 import { CinemasProvider } from "@/cinemas/provider";
+import { CalendarProvider } from "@/calendar/provider";
 import { MyCinemasSync } from "@/cinemas/sync";
 import { SeeMyWatchlistCommand } from "@/watchlist/command-host";
 import { headerOptions } from "@/ui/header";
@@ -41,33 +42,35 @@ export default function RootLayout() {
         <SessionProvider>
           <WatchlistProvider>
             <CinemasProvider>
-              <CatalogueProvider>
-                <ViewStoresProvider>
-                  <MyCinemasSync />
-                  <SeeMyWatchlistCommand />
-                  <AndroidFiltersProvider>
-                    <StatusBar style="light" />
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        contentStyle: { backgroundColor: colors.bg },
-                      }}
-                    >
-                      <Stack.Screen name="(tabs)" />
-                      <Stack.Screen
-                        name="sign-in"
-                        options={{
-                          ...headerOptions,
-                          headerShown: true,
-                          presentation: "modal",
-                          animation: "slide_from_bottom",
-                          title: "Sign in",
+              <CalendarProvider>
+                <CatalogueProvider>
+                  <ViewStoresProvider>
+                    <MyCinemasSync />
+                    <SeeMyWatchlistCommand />
+                    <AndroidFiltersProvider>
+                      <StatusBar style="light" />
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          contentStyle: { backgroundColor: colors.bg },
                         }}
-                      />
-                    </Stack>
-                  </AndroidFiltersProvider>
-                </ViewStoresProvider>
-              </CatalogueProvider>
+                      >
+                        <Stack.Screen name="(tabs)" />
+                        <Stack.Screen
+                          name="sign-in"
+                          options={{
+                            ...headerOptions,
+                            headerShown: true,
+                            presentation: "modal",
+                            animation: "slide_from_bottom",
+                            title: "Sign in",
+                          }}
+                        />
+                      </Stack>
+                    </AndroidFiltersProvider>
+                  </ViewStoresProvider>
+                </CatalogueProvider>
+              </CalendarProvider>
             </CinemasProvider>
           </WatchlistProvider>
         </SessionProvider>

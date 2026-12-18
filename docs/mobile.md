@@ -8,8 +8,9 @@ runs. The plan is `docs/mobile-app-plan.md`; this file describes what is built.
 Status (17 December 2026): PRs 1–5 of the plan are merged (#70–#74), plus the SDK 58 upgrade
 (#75), first layout/speed fixes (#76) and all six phone-polish fixes (#78–#83). The approved
 navigation uses Films, Discover, Friends and Account. Discover contains Browse, Events and
-Radar, with category overviews and independently filtered results. Friends and Account's
-Calendar and Settings sections are explicit placeholders pending their account integrations.
+Radar, with category overviews and independently filtered results. Account → Calendar lists
+saved screenings (plan 04A); Friends and Account → Settings are explicit placeholders pending
+their account integrations.
 Profile supports email-code sign-in, secure sessions, Readograph username editing, sign-out
 and account deletion.
 The app is unreleased. Physical-phone checks remain open, including all iOS runtime checks.
@@ -32,7 +33,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
 3. Watchlist filters and markers in Films, including real import/error states. Done in plan 03
    (see "My watchlist" below); iOS runtime, TalkBack/VoiceOver and a real Letterboxd import
    remain.
-4. Account → Calendar: save/remove screenings, phone calendar and ICS export.
+4. Account → Calendar: save/remove screenings, phone calendar and ICS export. Saved
+   screenings and the agenda are done in 04A (see "Saved screenings" below); the phone
+   calendar and `.ics` sharing (04B) remain.
 5. Display preferences and analytics consent (off by default).
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
 
@@ -321,6 +324,46 @@ nothing showing, not connected, signed out with the filter still on, the setup h
 Cancel, See my watchlist from an open film detail, a Discover category filtered on its own, and
 1.6× text. Still pending: iOS runtime (the formSheet closing before a setup handoff, See my watchlist),
 TalkBack/VoiceOver reading of the ribbon label, physical phones and a real Letterboxd import.
+
+## Saved screenings (plan 04A)
+
+- `src/calendar/store.ts` is the pure account store: `GET/POST/DELETE /api/calendar` through the
+  01A request boundary, bound to the authentication generation. Data stays in memory. Payloads
+  and IDs are validated with core's `validCalendarInput` plus a 64-hex ID; a malformed read
+  keeps the last good list. Every mutation is per screening key (`screeningKey`) with its own
+  pending state, so a second tap is ignored; memory changes only after the service confirms.
+  A read that overlaps a confirmed save or removal is discarded and repeated. Failures are
+  kept per key with the action to retry; an account change (sign-out, expiry, deletion or a new
+  generation for the same user) clears everything at once and ignores late responses.
+- `src/calendar/provider.tsx` reads on sign-in, on returning to the foreground and when
+  Calendar gains focus. `useCalendar()` shows a snapshot from a previous identity as not loaded.
+- `src/calendar/input.ts` is the only screening-to-`CalendarInput` builder (film details and
+  Events): exact UTC start, raw screen (identity), real cinema name and address, booking link,
+  formats and notes. The end is estimated only from a known positive runtime up to the
+  service's 24-hour limit; otherwise it stays null. A row the validator would reject makes no
+  input and Save is disabled.
+- `ScreeningActions` (`src/calendar/screening-actions.tsx`, board "04 · Save / Add to
+  calendar") puts Save / Saved under each screening in film details and Events. Signed out, Save
+  opens the sign-in modal and nothing is queued: back on the screen, the reader taps Save again.
+  Saved removes the plan. A started screening cannot be saved. Errors stay under the button.
+- Account → Calendar (`src/calendar/calendar-screen.tsx`, board "04 · Calendar agenda"):
+  an Upcoming / Past track (`start > now` ascending; `start <= now` most recent first), London
+  date headings (`src/calendar/agenda.ts`; the year only when it is not this year), and a row
+  per saved screening with a ⋯ choice sheet: Open booking page, Film details (only while the
+  film is listed; it opens in the Account stack, `app/(tabs)/account/[id].tsx`, with its own
+  unfiltered view) and Remove from saved screenings. A film no longer listed says so; its
+  saved snapshot stays. Guest, loading, empty, failed read (Try again) and stale data (neutral
+  banner with Try again) are separate states. The partition moves on every minute, on
+  foreground and exactly when the next screening starts.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1: guest Save → sign-in
+→ back on the film without a save → Save → Saved; Events Save; agenda Upcoming and Past with
+seeded rows (a film no longer listed, two screens at one cinema, a 00:30 screening); the ⋯
+sheet; Film details and Android Back to the agenda; removal offline → error → Try again;
+stale-data banner → Try again; failed first read → Try again; empty; guest; 1.6× text. The
+1,000-screening cap, duplicate-safe upsert and removal freeing a slot were checked by running
+the store against the real local service. Still pending: iOS runtime (ActionSheetIOS menu,
+sign-in sheet return), TalkBack/VoiceOver, physical phones.
 
 ## Catalogue loading (plan section B)
 

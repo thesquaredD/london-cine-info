@@ -149,10 +149,15 @@ export function screeningTags(row: Showtime, meta: DataMeta): string[] {
     ...(row.soldOut ? ["Sold out"] : []),
     ...row.formats.filter((format) => format !== "standard").map((id) => label("format", id)),
     ...row.accessibility.map((id) => label("accessibility", id)),
-    ...(row.screen?.trim()
-      ? [/^\d+$/.test(row.screen.trim()) ? `Screen ${row.screen.trim()}` : row.screen]
-      : []),
+    ...(screenLabel(row.screen) ? [screenLabel(row.screen)!] : []),
   ];
+}
+
+/** The auditorium label: "Screen 2" for a bare number, otherwise the cinema's own name. */
+export function screenLabel(screen: string | null | undefined): string | null {
+  const value = screen?.trim();
+  if (!value) return null;
+  return /^\d+$/.test(value) ? `Screen ${value}` : screen!;
 }
 
 /** Book when a booking page exists and seats remain; Details otherwise (the website's rule). */

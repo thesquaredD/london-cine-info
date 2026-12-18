@@ -14,6 +14,8 @@ import { LinkPressable } from "@/ui/link-pressable";
 import { ResultsBar } from "@/films/discovery-bar";
 import { bookingLabel } from "@/films/present";
 import { useNow } from "@/films/use-now";
+import { calendarInput } from "@/calendar/input";
+import { ScreeningActions } from "@/calendar/screening-actions";
 import { useView, useScrollToTopOnReset } from "@/films/view-context";
 import { eventResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
@@ -62,6 +64,8 @@ export default function EventsScreen() {
     () => new Map((catalogue?.films ?? []).map((film) => [film.id, film])),
     [catalogue],
   );
+  // Rows re-render when the markers or the minute change (a started event cannot be saved).
+  const extra = useMemo(() => ({ marks, now }), [marks, now]);
 
   if (!catalogue)
     return (
@@ -111,7 +115,7 @@ export default function EventsScreen() {
         }
         refreshing={refreshing}
         onRefresh={() => void catalogueStore.refresh()}
-        extraData={marks}
+        extraData={extra}
         renderItem={({ item }) =>
           item.type === "day" ? (
             <View style={styles.day} accessible accessibilityRole="header">
@@ -126,6 +130,7 @@ export default function EventsScreen() {
               film={films.get(item.event.filmId)}
               meta={catalogue.meta}
               marked={!!marks?.has(item.event.filmId)}
+              now={now.getTime()}
             />
           )
         }
@@ -139,11 +144,13 @@ const EventRow = memo(function EventRow({
   film,
   meta,
   marked,
+  now,
 }: {
   event: EventOccurrence;
   film: Film | undefined;
   meta: DataMeta;
   marked: boolean;
+  now: number;
 }) {
   const route = useListRoute();
   const venue = meta.venues.find((item) => item.id === event.venue);
@@ -153,6 +160,10 @@ const EventRow = memo(function EventRow({
     (label) => !title.toLowerCase().includes(label.toLowerCase()),
   );
   const label = bookingLabel(event);
+  const input = useMemo(
+    () => calendarInput({ id: event.filmId, title: event.title, runtime: film?.ru }, event, venue),
+    [event, film?.ru, venue],
+  );
   return (
     <View style={styles.event}>
       {film ? (
@@ -215,6 +226,11 @@ const EventRow = memo(function EventRow({
             </DetailLink>
           ) : null}
         </View>
+        <ScreeningActions
+          input={input}
+          description={`${event.title} at ${venueName} ${event.localTime}`}
+          now={now}
+        />
       </View>
     </View>
   );
