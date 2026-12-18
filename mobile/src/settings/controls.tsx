@@ -44,7 +44,7 @@ export function SwitchRow({
   disabled?: boolean;
 }) {
   return (
-    <View style={styles.switchRow}>
+    <View style={[styles.switchRow, disabled && styles.disabled]}>
       <View style={styles.switchText}>
         <Text>{label}</Text>
         {hint ? (
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
   rule: { borderTopWidth: 1, borderTopColor: colors.rowLine },
   switchRow: { flexDirection: "row", alignItems: "center", gap: space.m, minHeight: touchTarget },
   switchText: { flex: 1, gap: 2 },
+  disabled: { opacity: 0.5 },
   switchTarget: { minWidth: touchTarget, minHeight: touchTarget },
   link: {
     flexDirection: "row",

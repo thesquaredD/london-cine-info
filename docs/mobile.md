@@ -37,8 +37,8 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    and 04B (see "Saved screenings" and "Phone calendar and .ics" below); iOS runtime checks
    and a check of the pre-filled Android editor with a signed-in calendar app remain.
 5. Display preferences, weekly email settings and analytics consent (off by default). Display
-   choices are done in 05A (see "Display settings" below); 05B email settings and 05C
-   analytics consent remain.
+   choices are done in 05A and weekly email settings in 05B (see "Display settings" and
+   "Weekly email settings" below); 05C analytics consent remains.
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
 
 Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
@@ -434,6 +434,33 @@ details, Hide ratings with My watchlist on and off (list, row labels from `uiaut
 List ⇄ Posters frames), defaults after the app reloaded with the reader still signed in, the
 Privacy link, and 1.6× text. Still pending: TalkBack/VoiceOver reading of the radio group and
 the move announcements, iOS runtime and physical phones.
+
+## Weekly email settings (plan 05B)
+
+- `src/settings/email-store.ts` is the pure store and `src/settings/email-provider.tsx` binds it
+  to the session's authentication generation above the tabs (so an unsaved choice survives a
+  visit to Profile). It reads `GET /api/me` on sign-in, on Settings focus and on returning to the
+  foreground. Unsaved choices are kept apart from the server values: a read never replaces them,
+  and a choice that matches the server again stops being unsaved.
+- Settings → Weekly email: Watchlist screenings (Off or a weekday, chosen in an action sheet
+  that marks Wednesday as suggested while the email is off) and Films in common with friends.
+  Save sends `{ digestWeekday }` to `PUT /api/me`, then `{ friendsDigest }` to
+  `PUT /api/friends/profile`, each only when it changed, then reads the account again. A failed
+  save keeps what was not yet confirmed and says why; Discard returns to the server's values.
+- The watchlist email needs a saved Letterboxd username and the friends option a Readograph
+  username; without them the control is disabled and "Set up in Profile" opens Profile. New
+  accounts stay off; connecting Letterboxd does not turn the email on. Guests see Sign in.
+- The website edits the same fields. There is no server versioning: the last save from either
+  client wins, and the other shows it on its next read.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1: choosing and saving a
+day (only `PUT /api/me` in the wrangler log; the Letterboxd username kept), the friends option
+after setting a Readograph username (only `PUT /api/friends/profile`), a change made through
+the API as the website does appearing after returning to the foreground, an unsaved choice
+surviving such a read, Discard, a failed save with the API unreachable and its retry, the
+setup rows, the guest state after sign-out and 1.6× text. No digest was sent. Store tests cover
+late responses after an account change, a read overlapping a save and malformed responses.
+Still pending: iOS (ActionSheetIOS, switch), TalkBack/VoiceOver and physical phones.
 
 ## Catalogue loading (plan section B)
 

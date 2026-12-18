@@ -4,6 +4,7 @@ import { openLink } from "@/ui/open-link";
 import { colors, space } from "@/ui/tokens";
 import { GroupHeading, LinkRow } from "./controls";
 import { DisplaySection } from "./display-section";
+import { EmailSection } from "./email-section";
 
 /**
  * Account → Settings (board "05 · Settings"). Each group is its own component, so the display,
@@ -17,6 +18,7 @@ export function SettingsScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <DisplaySection />
+      <EmailSection />
       <View style={styles.group}>
         <GroupHeading>About</GroupHeading>
         <LinkRow label="Privacy" onPress={() => void openLink(`${SITE_ORIGIN}/privacy`)} />
