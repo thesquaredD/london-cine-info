@@ -1,0 +1,8 @@
+{
+  "id": "mobile-email-settings",
+  "type": "added",
+  "title": "Weekly email settings in the phone app",
+  "body": "Account → Settings lets you choose the day of your weekly watchlist email, or turn it off, and whether it includes films in common with friends. These are the same settings as on the website, so a change in one appears in the other.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}
