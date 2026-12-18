@@ -367,6 +367,12 @@ sign-in sheet return), TalkBack/VoiceOver, physical phones.
 
 ## Phone calendar and .ics (plan 04B)
 
+The app asks for no calendar permission. `expo-calendar` adds READ_CALENDAR, WRITE_CALENDAR and
+the iOS calendar usage strings through its config plugin by default, so `app.json` configures the
+plugin with `calendarPermission: false` and lists both Android permissions in
+`android.blockedPermissions`. Check with `npx expo config --type introspect` after changing
+either.
+
 - Add to calendar sits next to Save under every screening (film details and Events) and in
   the agenda's ⋯ sheet. It needs no account and never touches saved screenings; Save never
   opens the phone calendar. Its action sheet (`src/calendar/export-menu.tsx`) offers Add to
