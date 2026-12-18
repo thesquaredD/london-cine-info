@@ -243,13 +243,11 @@ export function LetterboxdSection() {
           {time(retryAt)}.
         </Text>
       ) : null}
-      <Text size={2} tone="muted">
-        {!seeMyWatchlist
-          ? "Filtering Films by your watchlist arrives in a later update."
-          : pending && list
-            ? "See my watchlist uses your last import until this one finishes."
-            : ""}
-      </Text>
+      {pending && list ? (
+        <Text size={2} tone="muted">
+          See my watchlist uses your last import until this one finishes.
+        </Text>
+      ) : null}
       <ChoiceSheet
         visible={sheetOpen}
         title={sheetTitle}

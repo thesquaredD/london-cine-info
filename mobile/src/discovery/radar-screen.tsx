@@ -27,6 +27,8 @@ import {
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
 import { ListEmpty } from "@/cinemas/empty";
+import { WatchlistBanner } from "@/watchlist/list-states";
+import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 import { Segmented } from "@/ui/segmented";
 import { Text } from "@/ui/text";
 import { colors, space, touchTarget } from "@/ui/tokens";
@@ -59,9 +61,11 @@ export default function RadarScreen() {
   const gauge = state.filmGauge;
 
   const entries = useMemo(() => (catalogue ? radarIndex(catalogue, now) : []), [catalogue, now]);
+  const personal = usePersonal();
+  const marks = watchlistMarks(personal.watchlist);
   const films = useMemo(
-    () => (catalogue ? radarResults(catalogue, entries, state, now) : []),
-    [catalogue, entries, state, now],
+    () => (catalogue ? radarResults(catalogue, entries, state, now, personal) : []),
+    [catalogue, entries, state, now, personal],
   );
   // The website's line under each title: why the film is on Radar.
   const notes = useMemo(() => {
@@ -100,6 +104,7 @@ export default function RadarScreen() {
         }),
     );
   }, [catalogue, entries, films, state, section, gauge, now]);
+  const extraData = useMemo(() => ({ notes, marks }), [notes, marks]);
 
   if (!catalogue)
     return (
@@ -156,6 +161,7 @@ export default function RadarScreen() {
       {error ? (
         <Banner>Showing saved listings. They will update when you are back online.</Banner>
       ) : null}
+      <WatchlistBanner />
       <Text size={2} tone="muted" style={styles.note}>
         {NOTES[section]}
       </Text>
@@ -187,7 +193,7 @@ export default function RadarScreen() {
         }
         refreshing={refreshing}
         onRefresh={() => void catalogueStore.refresh()}
-        extraData={notes}
+        extraData={extraData}
         renderItem={({ item }) => (
           <FilmRow
             film={item}
@@ -197,6 +203,7 @@ export default function RadarScreen() {
             next={nextScreening(item, catalogue.meta, { ...state, radarSection: section }, now)}
             rating={rowRating(item, state)}
             href={detailHref(route, item)}
+            marked={!!marks?.has(item.id)}
           />
         )}
       />

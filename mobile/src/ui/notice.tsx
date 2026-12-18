@@ -7,10 +7,13 @@ export function Notice({
   title,
   body,
   action,
+  secondary,
 }: {
   title: string;
   body?: string;
   action?: { label: string; onPress: () => void };
+  /** A second, quieter way out, such as turning the filter off. */
+  secondary?: { label: string; onPress: () => void };
 }) {
   return (
     <View style={styles.box} accessibilityRole="summary">
@@ -29,6 +32,15 @@ export function Notice({
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         >
           <Text>{action.label}</Text>
+        </Pressable>
+      ) : null}
+      {secondary ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={secondary.onPress}
+          style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}
+        >
+          <Text tone="brass">{secondary.label}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -56,6 +68,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  secondary: { minHeight: touchTarget, justifyContent: "center", borderRadius: radius },
   pressed: { backgroundColor: colors.shade },
   banner: {
     marginHorizontal: space.l,

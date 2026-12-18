@@ -62,6 +62,16 @@ export function useAllViewStores(): () => ViewStore[] {
   return getStore.all;
 }
 
+/**
+ * The Films home store, for commands outside any ViewScope (Profile's See my watchlist, plan
+ * 06's comparisons). The same store Films' ViewScope uses; never a second one.
+ */
+export function useFilmsHomeStore(): ViewStore {
+  const getStore = useContext(ViewStoresContext);
+  if (!getStore) throw new Error("useFilmsHomeStore must be used inside ViewStoresProvider.");
+  return getStore("films", initialView("/"));
+}
+
 export function useViewStore(): ViewStore {
   const store = useContext(ViewScopeContext);
   if (!store) throw new Error("useView must be used inside a ViewScope.");

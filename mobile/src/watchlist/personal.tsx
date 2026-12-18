@@ -1,0 +1,38 @@
+import { useMemo, useSyncExternalStore } from "react";
+import type { Film } from "@readograph/core/data";
+import { useCatalogue } from "@/catalogue/provider";
+import { useWatchlist } from "./provider";
+import { watchlistSnapshot } from "./store";
+import { usable, watchlistAccess, type Personal, type WatchlistAccess } from "./eligibility";
+
+const NO_FILMS: Film[] = [];
+
+/**
+ * The reader's eligibility for the current catalogue. The returned object only changes when
+ * what it filters or marks changes, so it doubles as the personal-data revision for cached
+ * lists and counts (`filters/results.ts`). Bound to the watchlist store, which is itself bound
+ * to the authentication generation: a sign-out or account switch replaces it at once, and late
+ * results from an earlier identity never reach it (plan 01B).
+ */
+export function usePersonal(): Personal {
+  const { catalogue } = useCatalogue();
+  const { store } = useWatchlist();
+  const state = useSyncExternalStore(store.subscribe, store.getState);
+  const films = catalogue?.films ?? NO_FILMS;
+  const access = useMemo(() => watchlistAccess(films, watchlistSnapshot(state)), [films, state]);
+  // Only what filters or marks counts toward the revision (see `sameAccess`).
+  const listFilms = usable(access) ? access.films : null;
+  const imported = usable(access) ? access.imported : 0;
+  const updating =
+    access.status === "stale" || access.status === "needsImport" ? access.updating : false;
+  const message = access.status === "failed" ? access.message : "";
+  return useMemo(
+    () => ({ watchlist: access }),
+    [access.status, listFilms, imported, updating, message],
+  );
+}
+
+/** Film IDs to mark with the watchlist ribbon: the reader's own list, whatever is filtered. */
+export function watchlistMarks(access: WatchlistAccess): ReadonlySet<string> | null {
+  return usable(access) ? access.films : null;
+}

@@ -23,6 +23,9 @@ import { openLink } from "@/ui/open-link";
 import { Text } from "@/ui/text";
 import { Poster } from "@/ui/poster";
 import { colors, radius, space, touchTarget } from "@/ui/tokens";
+import { WatchlistBanner } from "@/watchlist/list-states";
+import { ON_WATCHLIST, WatchlistRibbon } from "@/watchlist/marker";
+import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 
 type Item =
   | { type: "day"; key: string; date: string; count: number }
@@ -38,9 +41,11 @@ export default function EventsScreen() {
   const catalogueStore = useCatalogueStore();
   const state = useView();
   const now = useNow();
+  const personal = usePersonal();
+  const marks = watchlistMarks(personal.watchlist);
   const events = useMemo(
-    () => (catalogue ? eventResults(catalogue, state, now) : []),
-    [catalogue, state, now],
+    () => (catalogue ? eventResults(catalogue, state, now, personal) : []),
+    [catalogue, state, now, personal],
   );
   const items = useMemo(
     () =>
@@ -71,6 +76,7 @@ export default function EventsScreen() {
       {error ? (
         <Banner>Showing saved listings. They will update when you are back online.</Banner>
       ) : null}
+      <WatchlistBanner />
       <Text size={2} tone="muted" style={styles.note}>
         Special cinema experiences, in London date order. Formats alone are listed in Radar.
       </Text>
@@ -101,6 +107,7 @@ export default function EventsScreen() {
         }
         refreshing={refreshing}
         onRefresh={() => void catalogueStore.refresh()}
+        extraData={marks}
         renderItem={({ item }) =>
           item.type === "day" ? (
             <View style={styles.day} accessible accessibilityRole="header">
@@ -114,6 +121,7 @@ export default function EventsScreen() {
               event={item.event}
               film={films.get(item.event.filmId)}
               meta={catalogue.meta}
+              marked={!!marks?.has(item.event.filmId)}
             />
           )
         }
@@ -126,10 +134,12 @@ const EventRow = memo(function EventRow({
   event,
   film,
   meta,
+  marked,
 }: {
   event: EventOccurrence;
   film: Film | undefined;
   meta: DataMeta;
+  marked: boolean;
 }) {
   const route = useListRoute();
   const venue = meta.venues.find((item) => item.id === event.venue);
@@ -141,7 +151,16 @@ const EventRow = memo(function EventRow({
   const label = bookingLabel(event);
   return (
     <View style={styles.event}>
-      {film ? <Poster film={film} width={48} height={72} /> : null}
+      {film ? (
+        <View
+          accessible={marked}
+          accessibilityLabel={marked ? ON_WATCHLIST : undefined}
+          importantForAccessibility={marked ? "yes" : "no-hide-descendants"}
+        >
+          <Poster film={film} width={48} height={72} />
+          {marked ? <WatchlistRibbon /> : null}
+        </View>
+      ) : null}
       <View style={styles.eventText}>
         <Text size={4} tone="brass" weight="medium">
           {event.localTime}

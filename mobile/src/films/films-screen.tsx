@@ -28,6 +28,8 @@ import { Banner, Notice } from "@/ui/notice";
 import { ListEmpty } from "@/cinemas/empty";
 import { Text } from "@/ui/text";
 import { colors, space } from "@/ui/tokens";
+import { WatchlistBanner } from "@/watchlist/list-states";
+import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 
 /**
  * The Films list (mock-up 1): the search field with the icon-only
@@ -46,9 +48,17 @@ export default function FilmsScreen() {
   const display = DEFAULT_DISPLAY;
   const listRef = useRef<FlashListRef<ListItem>>(null);
 
+  const personal = usePersonal();
+  const marks = watchlistMarks(personal.watchlist);
   const films = useMemo(
-    () => (catalogue ? filmResults(catalogue, state, now) : []),
-    [catalogue, state, now],
+    () => (catalogue ? filmResults(catalogue, state, now, personal) : []),
+    [catalogue, state, now, personal],
+  );
+  const extraData = useMemo(() => ({ state, marks }), [state, marks]);
+  // See my watchlist (and plan 06's comparisons) start the list again at its first result.
+  useEffect(
+    () => view.onReset(() => listRef.current?.scrollToOffset({ offset: 0, animated: false })),
+    [view],
   );
   const items = useMemo(() => listItems(films, state), [films, state]);
   const columns = useMemo(() => gridColumns(items), [items]);
@@ -89,10 +99,11 @@ export default function FilmsScreen() {
           next={nextScreening(film, catalogue.meta, state, now)}
           rating={rowRating(film, state)}
           href={detailHref(route, film)}
+          marked={!!marks?.has(film.id)}
           posterHidden
         />
       ) : null,
-    [catalogue, display.titleMode, state, now, route],
+    [catalogue, display.titleMode, state, now, route, marks],
   );
 
   if (!catalogue)
@@ -113,6 +124,7 @@ export default function FilmsScreen() {
         {error ? (
           <Banner>Showing saved listings. They will update when you are back online.</Banner>
         ) : null}
+        <WatchlistBanner />
       </View>
       <ResultsBar label={resultLabel("films", films.length)}>
         <View pointerEvents={morph.plan ? "none" : "auto"}>
@@ -164,7 +176,7 @@ export default function FilmsScreen() {
         }
         refreshing={refreshing}
         onRefresh={() => void catalogueStore.refresh()}
-        extraData={state}
+        extraData={extraData}
         renderItem={({ item }) => (
           <Hideable opacity={morph.cellsOpacity}>
             {item.type === "group" ? (
@@ -177,6 +189,7 @@ export default function FilmsScreen() {
                 titleMode={display.titleMode}
                 href={detailHref(route, item.film)}
                 canOpen={() => !morph.busy()}
+                marked={!!marks?.has(item.film.id)}
               />
             ) : (
               <FilmRow
@@ -187,6 +200,7 @@ export default function FilmsScreen() {
                 rating={rowRating(item.film, state)}
                 href={detailHref(route, item.film)}
                 canOpen={() => !morph.busy()}
+                marked={!!marks?.has(item.film.id)}
               />
             )}
           </Hideable>

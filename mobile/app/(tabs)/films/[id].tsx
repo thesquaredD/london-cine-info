@@ -28,6 +28,8 @@ import {
 } from "@/films/present";
 import { ZoomTarget } from "@/films/detail-link";
 import { useView } from "@/films/view-context";
+import { ON_WATCHLIST } from "@/watchlist/marker";
+import { usePersonal, watchlistMarks } from "@/watchlist/personal";
 import { useNow } from "@/films/use-now";
 import { Notice } from "@/ui/notice";
 import { openLink } from "@/ui/open-link";
@@ -79,6 +81,8 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
   const [data, setData] = useState<FilmShowtimes | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // The reader's own list, the same membership the list rows mark.
+  const marked = !!watchlistMarks(usePersonal().watchlist)?.has(film.id);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +129,11 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
           ) : null}
           {factsLine(film) ? <Text>{factsLine(film)}</Text> : null}
           {genreLine(film, meta) ? <Text tone="muted">{genreLine(film, meta)}</Text> : null}
+          {marked ? (
+            <Text size={2} weight="medium" tone="brass" style={styles.gap}>
+              {ON_WATCHLIST}
+            </Text>
+          ) : null}
         </View>
       </View>
 
