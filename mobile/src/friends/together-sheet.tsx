@@ -376,7 +376,9 @@ function PublicRow({
           : list.pages && list.pages > 1
             ? `Reading page ${list.page} of ${list.pages} · ${filmsText(list.read)} so far`
             : "Reading the public watchlist…"
-        : list.message;
+        : list.previous
+          ? `${list.message} Using the earlier copy (${filmsText(list.previous.count)}), which may be out of date.`
+          : list.message;
   const data: SourceData =
     list.status === "ready" || list.previous
       ? { status: "ready", slugs: (list.status === "ready" ? list : list.previous)!.slugs }

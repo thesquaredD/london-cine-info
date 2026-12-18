@@ -205,6 +205,8 @@ export function createTogetherStore(
       return true;
     } catch (failure) {
       if (!live()) {
+        // A newer read or a removal owns this username now: leave its entry alone.
+        if (readers.get(username) !== controller) return false;
         if (owner === identity && lists.has(username)) {
           // Cancelled: keep the earlier good copy, or nothing.
           if (previous) setList(username, previous);

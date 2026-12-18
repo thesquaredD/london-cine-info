@@ -179,7 +179,8 @@ export function friendSource(friend: Friend | undefined, list: FriendList | unde
 /** A public list as a comparison source. */
 export function publicSource(list: PublicList | undefined): SourceData {
   const ready = usablePublic(list);
-  if (ready) return { status: "ready", slugs: ready.slugs };
+  // A failed re-read keeps the earlier good copy, marked as possibly out of date.
+  if (ready) return { status: "ready", slugs: ready.slugs, stale: list?.status === "failed" };
   if (list?.status === "reading") return { status: "loading" };
   if (list?.status === "failed") return { status: "unavailable", reason: list.message };
   return { status: "unavailable", reason: "This list is no longer available" };
