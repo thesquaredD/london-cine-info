@@ -97,14 +97,20 @@ export function FiltersButton({
  */
 export function FilterChips({
   chips,
+  lead,
   onApply,
   onClearAll,
 }: {
   chips: FilterChip[];
+  /**
+   * A chip before the filters that is not a filter of the view (Find a film together's
+   * comparison, plan 06C): tapping its label edits it, its × removes it.
+   */
+  lead?: { label: string; onEdit: () => void; onRemove: () => void };
   onApply: (changes: FilterChip["changes"]) => void;
   onClearAll: () => void;
 }) {
-  if (!chips.length) return null;
+  if (!chips.length && !lead) return null;
   return (
     <ScrollView
       horizontal
@@ -113,6 +119,30 @@ export function FilterChips({
       contentContainerStyle={styles.chips}
       accessibilityLabel="Active filters"
     >
+      {lead ? (
+        <View style={styles.chip}>
+          <Pressable
+            onPress={lead.onEdit}
+            accessibilityRole="button"
+            accessibilityLabel={`${lead.label}. Change who's coming`}
+            hitSlop={{ top: 6, bottom: 6 }}
+            style={({ pressed }) => [styles.leadLabel, pressed && styles.pressed]}
+          >
+            <Text size={2}>{lead.label}</Text>
+          </Pressable>
+          <Pressable
+            onPress={lead.onRemove}
+            accessibilityRole="button"
+            accessibilityLabel={`Remove filter: ${lead.label}`}
+            hitSlop={{ top: 6, bottom: 6 }}
+            style={({ pressed }) => [styles.leadRemove, pressed && styles.pressed]}
+          >
+            <Text size={2} tone="muted">
+              ×
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       {chips.map((chip) => (
         <Pressable
           key={chip.key}
@@ -225,6 +255,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.shade,
   },
   clearAll: { minHeight: touchTarget, justifyContent: "center", paddingHorizontal: space.s },
+  leadLabel: { minHeight: touchTarget, justifyContent: "center" },
+  leadRemove: {
+    minHeight: touchTarget,
+    minWidth: touchTarget,
+    marginRight: -space.m,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   results: {
     flexDirection: "row",
     flexWrap: "wrap",

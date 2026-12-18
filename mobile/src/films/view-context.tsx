@@ -80,6 +80,11 @@ export function useFilmsHomeStore(): ViewStore {
   return getStore("films", initialView("/"));
 }
 
+/** The ViewScope's store, or null outside any (the Friends and Account screens). */
+export function useOptionalViewStore(): ViewStore | null {
+  return useContext(ViewScopeContext);
+}
+
 export function useViewStore(): ViewStore {
   const store = useContext(ViewScopeContext);
   if (!store) throw new Error("useView must be used inside a ViewScope.");

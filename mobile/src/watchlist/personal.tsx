@@ -3,6 +3,8 @@ import type { Film } from "@readograph/core/data";
 import { useCatalogue } from "@/catalogue/provider";
 import { useSession } from "@/session/provider";
 import { useWatchlist } from "./provider";
+import { useFilmsHomeStore, useOptionalViewStore } from "@/films/view-context";
+import { useFilmsComparison } from "@/friends/together";
 import {
   currentSnapshot,
   usable,
@@ -16,7 +18,8 @@ const NO_FILMS: Film[] = [];
 /**
  * The reader's eligibility for the current catalogue. The returned object only changes when
  * what it filters or marks changes, so it doubles as the personal-data revision for cached
- * lists and counts (`filters/results.ts`). Bound to the watchlist store, which is itself bound
+ * lists and counts (`filters/results.ts`); in Films home it also carries the comparison shown
+ * there. Bound to the watchlist store, which is itself bound
  * to the authentication generation: a sign-out or account switch replaces it at once, and late
  * results from an earlier identity never reach it (plan 01B).
  */
@@ -38,9 +41,15 @@ export function usePersonal(): Personal {
   const updating =
     access.status === "stale" || access.status === "needsImport" ? access.updating : false;
   const message = access.status === "failed" ? access.message : "";
+  // A Find a film together comparison applies to the Films home list only (plan 06C): never
+  // to a Discover category or a film opened from Account or Friends.
+  const home = useFilmsHomeStore();
+  const scope = useOptionalViewStore();
+  const comparison = useFilmsComparison(films);
+  const applied = scope === home ? comparison : null;
   return useMemo(
-    () => ({ watchlist: access }),
-    [access.status, listFilms, imported, updating, message],
+    () => ({ watchlist: access, comparison: applied }),
+    [access.status, listFilms, imported, updating, message, applied],
   );
 }
 
