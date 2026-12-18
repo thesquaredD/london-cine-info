@@ -1,0 +1,8 @@
+{
+  "id": "mobile-auth-resources",
+  "type": "improved",
+  "title": "Prepare authenticated mobile resource requests",
+  "body": "Add a session-bound request boundary for future native account resources.",
+  "visibility": "internal",
+  "reason": "Internal API foundation and race-condition coverage; no new screen, resource integration or website behaviour."
+}

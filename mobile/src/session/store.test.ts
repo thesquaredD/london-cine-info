@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AccountError, type Account } from "@readograph/core/account";
 import { createSessionStore, type SessionStorage } from "./store";
-import type { AccountApi } from "./api";
+import { AccountRequestCancelled, type AccountApi } from "./api";
 
 const token = "a".repeat(64);
 const user: Account = {
@@ -218,5 +218,177 @@ describe("native account sessions", () => {
     await saving;
     expect(store.getState().user).toEqual(user);
     expect(store.getState().busy).toBe("");
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
+describe("authenticated resource boundary", () => {
+  it("rejects a stale provider callback before it can use a replacement account token", async () => {
+    const { store, request } = setup(token);
+    await store.start();
+    const expectedAuthGeneration = store.getState().authGeneration;
+    await store.signOut();
+    await store.verifyCode(user.email, "123456");
+    const count = request.mock.calls.length;
+    await expect(
+      store.request("/api/cinemas", "GET", undefined, { expectedAuthGeneration }),
+    ).rejects.toBeInstanceOf(AccountRequestCancelled);
+    expect(request.mock.calls).toHaveLength(count);
+  });
+  it("provides typed bearer reads/writes without exposing the session", async () => {
+    const { store, request } = setup(token);
+    await store.start();
+    await store.request<{ ok: true }>("/api/cinemas");
+    await store.request("/api/cinemas", "PUT", { venues: [], version: 0 });
+    expect(request).toHaveBeenLastCalledWith(
+      "/api/cinemas",
+      "PUT",
+      { venues: [], version: 0 },
+      token,
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(store.getState()).toMatchObject({ busy: "", error: "" });
+    expect(JSON.stringify(store.getState())).not.toContain(token);
+  });
+  it("does not send a resource request without a session or to an external URL", async () => {
+    const { store, request } = setup();
+    await store.start();
+    await expect(store.request("/api/calendar")).rejects.toMatchObject({ status: 401 });
+    await store.verifyCode(user.email, "123456");
+    const calls = request.mock.calls.length;
+    await expect(store.request("https://elsewhere.example/api/me")).rejects.toThrow(
+      "valid account endpoint",
+    );
+    expect(request.mock.calls).toHaveLength(calls);
+  });
+  it("expires only the current session on a resource 401", async () => {
+    const { store, request, saved } = setup(token);
+    await store.start();
+    const generation = store.getState().authGeneration;
+    request.mockRejectedValueOnce(new AccountError("Expired", 401));
+    await expect(store.request("/api/calendar")).rejects.toMatchObject({ status: 401 });
+    expect(saved()).toBeNull();
+    expect(store.getState()).toMatchObject({
+      user: null,
+      hasSession: false,
+      error: "Your session has expired. Please sign in again.",
+    });
+    expect(store.getState().authGeneration).toBeGreaterThan(generation);
+  });
+  it.each(["success", "401"])("discards an old %s after same-user re-sign-in", async (kind) => {
+    const { store, request, saved } = setup(token);
+    await store.start();
+    const late = deferred<never>();
+    request.mockImplementationOnce(() => late.promise);
+    const response = store.request("/api/calendar");
+    const assertion = expect(response).rejects.toBeInstanceOf(AccountRequestCancelled);
+    const oldGeneration = store.getState().authGeneration;
+    await store.signOut();
+    await store.verifyCode(user.email, "123456");
+    if (kind === "success") late.resolve({ screenings: ["old"] } as never);
+    else late.reject(new AccountError("Old expired", 401));
+    await assertion;
+    expect(saved()).toBe(token);
+    expect(store.getState().user).toEqual(user);
+    expect(store.getState().authGeneration).toBeGreaterThan(oldGeneration);
+    expect(store.getState().error).toBe("");
+  });
+  it("does not let account A's response populate account B", async () => {
+    const { store, request } = setup(token);
+    await store.start();
+    const late = deferred<never>();
+    request.mockImplementationOnce(() => late.promise);
+    const assertion = expect(store.request("/api/watchlist")).rejects.toBeInstanceOf(
+      AccountRequestCancelled,
+    );
+    await store.signOut();
+    request
+      .mockResolvedValueOnce({ session: "b".repeat(64), expiresAt: 9999999999 } as never)
+      .mockResolvedValueOnce({ user: { ...user, id: "two", email: "other@example.com" } } as never);
+    await store.verifyCode("other@example.com", "123456");
+    late.resolve({ slugs: ["account-a-film"] } as never);
+    await assertion;
+    expect(store.getState().user?.id).toBe("two");
+  });
+  it.each(["logout", "sign-in"])(
+    "coordinates a 401 during %s without clearing a newer session or deadlocking",
+    async (action) => {
+      const { store, request, saved } = setup(token);
+      await store.start();
+      const resource = deferred<never>();
+      request.mockImplementationOnce(() => resource.promise);
+      const assertion = expect(store.request("/api/calendar")).rejects.toBeInstanceOf(
+        AccountRequestCancelled,
+      );
+      const mutation = deferred<never>();
+      request.mockImplementationOnce(() => mutation.promise);
+      const pending =
+        action === "logout" ? store.signOut() : store.verifyCode(user.email, "123456");
+      resource.reject(new AccountError("Expired", 401));
+      await Promise.resolve();
+      expect(store.getState().busy).not.toBe("");
+      mutation.resolve(
+        (action === "logout"
+          ? { ok: true }
+          : { session: "b".repeat(64), expiresAt: 9999999999 }) as never,
+      );
+      await pending;
+      await assertion;
+      if (action === "logout") await store.verifyCode(user.email, "123456");
+      expect(saved()).not.toBeNull();
+      expect(store.getState().user).toEqual(user);
+      expect(store.getState().error).toBe("");
+    },
+  );
+  it("permits profile work while a resource read is pending", async () => {
+    const { store, request } = setup(token);
+    await store.start();
+    const late = deferred<never>();
+    request.mockImplementationOnce(() => late.promise);
+    const result = store.request("/api/watchlist");
+    expect(store.getState().busy).toBe("");
+    expect(await store.saveProfile("updated")).toBe(true);
+    late.resolve({ slugs: [] } as never);
+    expect(await result).toEqual({ slugs: [] });
+  });
+  it("retains the session and global feedback on resource network failures", async () => {
+    const { store, request, saved } = setup(token);
+    await store.start();
+    await store.saveProfile("updated");
+    request.mockRejectedValueOnce(new AccountError("Offline"));
+    await expect(store.request("/api/calendar")).rejects.toThrow("Offline");
+    expect(saved()).toBe(token);
+    expect(store.getState()).toMatchObject({ error: "", notice: "Profile saved." });
+  });
+  it("cancels obsolete work on deletion and caller cancellation without global alerts", async () => {
+    const { store, request } = setup(token);
+    await store.start();
+    const late = deferred<never>();
+    request.mockImplementationOnce(() => late.promise);
+    const controller = new AbortController();
+    const assertion = expect(
+      store.request("/api/calendar", "GET", undefined, { signal: controller.signal }),
+    ).rejects.toBeInstanceOf(AccountRequestCancelled);
+    controller.abort();
+    late.resolve({ screenings: [] } as never);
+    await assertion;
+    expect(store.getState().error).toBe("");
+    const deleted = deferred<never>();
+    request.mockImplementationOnce(() => deleted.promise);
+    const deletionAssertion = expect(store.request("/api/calendar")).rejects.toBeInstanceOf(
+      AccountRequestCancelled,
+    );
+    await store.deleteAccount();
+    deleted.resolve({ screenings: [] } as never);
+    await deletionAssertion;
   });
 });
