@@ -21,7 +21,9 @@ phone polish pull requests. Add new maintainer reports here in priority order, w
 request per item unless two are trivially small. Each pull request removes its completed item.
 The physical-phone checks under “Device checks” remain open, including all iOS checks.
 
-Continue PR 6 in small pull requests, in this order:
+The requirements interview of 18 December 2026 is recorded in the
+[implementation plans](mobile-implementation/README.md), with API contracts, PR slices,
+acceptance criteria and device evidence for each item. Execute those plans in this order:
 
 1. Letterboxd connection, import status and manual refresh using the existing API.
 2. My cinemas: guest storage, one-time account merge and versioned saves. Show Edit cinemas
@@ -31,7 +33,11 @@ Continue PR 6 in small pull requests, in this order:
 5. Display preferences and analytics consent (off by default).
 6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
 
-Then PR 7 prepares builds and store release. The domain migration is deployed at
+Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
+project and physical test devices are not available yet; the
+[release plan](mobile-implementation/07-android-release.md) records those prerequisites and
+the required Google Play test/verification steps. iOS store release follows later.
+The domain migration is deployed at
 `readograph.com`; the email sender remains `hello@mail.london-cine.info` and the analytics
 proxy remains `works.london-cine.info`. Keep `mobile-app` disabled until store release.
 

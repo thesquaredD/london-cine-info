@@ -6,6 +6,24 @@ checked against `origin/main` at `0f7c144` (PR #66). Interview answers and the c
 approaches: see "Decision" and "Revision, 10 November 2026" below. No code was changed while
 writing this plan.
 
+## Revision, 18 December 2026
+
+The remaining feature requirements are settled in the
+[implementation plan set](mobile-implementation/README.md). That set supersedes conflicting
+choices below for Letterboxd, My cinemas, watchlist filtering, Calendar, preferences, Friends
+and release. It defines smaller implementation PRs, their dependencies and verification.
+Navigation remains the approved four destinations from the 17 December revision.
+
+The first store release is Android and public, with the full remaining feature queue complete.
+iOS release follows later. No developer accounts, EAS project or physical test devices are
+available yet. Required Play testing and device verification are release dependencies.
+`mobile-app` stays disabled until public Android availability is verified.
+
+Title display, rating order and Hide watchlist ratings last for the app process and reset on
+restart. Weekly email preferences are editable in native Settings and on the website.
+The individual plans record the remaining agreed behaviours and preserve the existing
+server, catalogue and website contracts.
+
 ## Revision, 17 December 2026
 
 The final public domain is **readograph.com**, which has been purchased. The domain choice

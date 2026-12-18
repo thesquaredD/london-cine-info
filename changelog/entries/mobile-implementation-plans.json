@@ -1,0 +1,8 @@
+{
+  "id": "mobile-implementation-plans",
+  "type": "improved",
+  "title": "Document remaining mobile implementation plans",
+  "body": "Record product requirements, implementation slices and verification steps for the remaining phone app work.",
+  "visibility": "internal",
+  "reason": "Documentation only; no application behaviour, API or published screening data changes."
+}
