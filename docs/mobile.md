@@ -10,7 +10,7 @@ Status (17 December 2026): PRs 1–5 of the plan are merged (#70–#74), plus th
 navigation uses Films, Discover, Friends and Account. Discover contains Browse, Events and
 Radar, with category overviews and independently filtered results. Account → Calendar lists
 saved screenings (plan 04A) and Account → Settings has the display choices (plan 05A); Friends
-is an explicit placeholder pending its account integration.
+lists saved friendships and requests (plan 06A).
 Profile supports email-code sign-in, secure sessions, Readograph username editing, sign-out
 and account deletion.
 The app is unreleased. Physical-phone checks remain open, including all iOS runtime checks.
@@ -40,7 +40,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    choices, weekly email settings and analytics consent are done in 05A–05C (see "Display
    settings", "Weekly email settings" and "Analytics consent" below). The public privacy page
    still describes only the website's analytics; update it in plan 07's privacy pull request.
-6. Friends: requests, comparisons and shared watchlist filters using the real APIs.
+6. Friends: requests, comparisons and shared watchlist filters using the real APIs. Saved
+   friendships are done in 06A (see "Friends" below); 06B (ad hoc public lists and Find a
+   film together) and 06C (the Films comparison chip) remain.
 
 Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
 project and physical test devices are not available yet; the
@@ -508,6 +510,45 @@ fallbacks and service failures are covered by `analytics.test.ts`. No production
 Still pending: iOS, TalkBack/VoiceOver, physical phones, and a release build sending to the
 production proxy (not done, to keep test events out of production data).
 
+## Friends (plan 06A)
+
+- `src/friends/store.ts` is the pure store and `src/friends/provider.tsx` binds it to the
+  session's authentication generation above the tabs. It reads `GET /api/friends` on sign-in,
+  when a Friends screen gains focus and on returning to the foreground while one is focused;
+  it never polls. Responses go through core's `readFriends`/`readFriendLists`/
+  `readFriendMutation`. A failed refresh keeps the last good data for the same account with a
+  banner and Try again. Everything is in memory; a sign-out, account switch or new
+  authentication generation clears it and discards late replies.
+- Friends' lists come only from `POST /api/friends/watchlists`, for accepted friends with an
+  import, at most 20 per request, and only again when that friend's import time changes. A
+  response that does not answer for exactly the friends asked for, or a 409, marks those lists
+  failed (never empty) and offers Reload friends. An imported empty list is a real empty list.
+- Screens (boards "06 · Friends" to "06 · No friends yet"): the friends list, with "N films you
+  both want to see" (`src/friends/overlap.ts`: the reader's and the friend's lists, matched by
+  slug, films with a screening listed only; hidden while either list is unavailable), "Hasn't
+  connected Letterboxd yet" or "Hasn't imported a watchlist yet"; a Friend requests row with
+  the received count; Friend requests (Received with Accept/Decline, Sent with Cancel); Add
+  friend (Readograph username only, the reader's own username with Share through the system
+  share sheet, plain text); a friend's page (last import, the first three shared films as
+  film rows that open the film inside the Friends stack, and Remove friend). Decline and
+  Remove ask first with the shared action sheet. A guest sees Sign in; a reader without a
+  Readograph username is sent to Profile before Add friend or Share.
+- Mutations are serialised. Duplicates, the reader's own username and an existing request in
+  either direction are explained without a request; the server's 404/409/429 messages are
+  shown (a rate limit also says when to try again), the entered username is kept on failure,
+  and a 404/409 reads the list again. Success messages are neutral and clear when the screen
+  loses focus.
+
+Checked on the Android 14 emulator in Expo Go against local Functions/D1 with seven local
+accounts: guest, signed in without a Readograph username (and its Open Profile handoff), no
+friends with pending requests, received and sent groups, accept, decline (action sheet),
+cancel, an unknown username, a duplicate, a sent request, the share sheet, friends with and
+without imported watchlists, the friend page and a film opened from it with Back, a failed
+removal with the API stopped and its retry, the last-good banner and Try again, and 1.6×
+text. Store tests cover list batching, revocation during a read, malformed responses,
+serialised mutations and late replies after an account change. Still pending: iOS (action
+sheet, share sheet, header button), TalkBack/VoiceOver and physical phones.
+
 ## Catalogue loading (plan section B)
 
 `mobile/src/catalogue/` implements the loading rules; the pure part is tested under Vitest.
@@ -544,7 +585,7 @@ production proxy (not done, to keep test events out of production data).
   with the same core selectors as results. Covers only come from matching films. Collection
   results reuse `src/films/films-screen.tsx`, `src/discovery/events-screen.tsx` and
   `src/discovery/radar-screen.tsx`; Release calendar and Retrospectives retain their grouping.
-- Friends is a named placeholder. Account exposes Profile, Calendar and Settings directly
+- Friends has its own stack (plan 06, "Friends" below). Account exposes Profile, Calendar and Settings directly
   below its title. Profile uses real accounts; Calendar and Settings remain placeholders.
   The removed My films tab does not ship demonstration account data.
 - **Tabs fallback.** Native tabs are stable since SDK 58 and are imported from
