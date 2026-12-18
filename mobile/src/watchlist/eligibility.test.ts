@@ -21,6 +21,7 @@ import {
 } from "../filters/results";
 import { applySeeMyWatchlist } from "./command";
 import {
+  currentSnapshot,
   filmSlugIndex,
   filmsHomeReset,
   NO_PERSONAL,
@@ -32,7 +33,7 @@ import {
   type Personal,
   type WatchlistAccess,
 } from "./eligibility";
-import type { WatchlistSnapshot } from "./store";
+import type { WatchlistSnapshot, WatchlistState } from "./store";
 
 const now = new Date("2026-10-03T09:00:00Z");
 let catalogue: Catalogue;
@@ -154,6 +155,42 @@ describe("matching films to the imported list", () => {
     // Signing out drops the previous reader's matches at once.
     const signedOut = personal(watchlistAccess(catalogue.films, { status: "signedOut" }));
     expect(resultCount("films", catalogue, state, now, signedOut)).toBe(0);
+  });
+});
+
+describe("the session's current identity", () => {
+  const held: WatchlistState = {
+    phase: "completed",
+    userId: "one",
+    authGeneration: 1,
+    username: "reader",
+    sync: null,
+    stale: false,
+    list: { key: "reader", slugs: ["persona"], fetchedAt: 1, count: 1 },
+    busy: "",
+    checking: false,
+    error: "",
+    dispatchFailed: false,
+    retryAt: null,
+  };
+  it("never uses a list the store still holds for a previous identity", () => {
+    expect(currentSnapshot(held, { userId: "one", authGeneration: 1 }).status).toBe("ready");
+    // Sign-out, before the provider's effect has reset the store.
+    expect(currentSnapshot(held, { userId: null, authGeneration: 2 })).toEqual({
+      status: "signedOut",
+    });
+    // Another account, or the same account signed in again.
+    expect(currentSnapshot(held, { userId: "two", authGeneration: 2 })).toEqual({
+      status: "loading",
+    });
+    expect(currentSnapshot(held, { userId: "one", authGeneration: 2 })).toEqual({
+      status: "loading",
+    });
+    const access = watchlistAccess(
+      [film("p", "https://letterboxd.com/film/persona/")],
+      currentSnapshot(held, { userId: "two", authGeneration: 2 }),
+    );
+    expect(usable(access)).toBe(false);
   });
 });
 

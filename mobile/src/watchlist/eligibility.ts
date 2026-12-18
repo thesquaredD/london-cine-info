@@ -3,7 +3,7 @@ import { clearFilters } from "@readograph/core/filters";
 import type { ViewState } from "@readograph/core/catalogue";
 import type { EventOccurrence, Film } from "@readograph/core/data";
 import type { ShortcutItem } from "@readograph/core/shortcuts";
-import type { WatchlistSnapshot } from "./store";
+import { watchlistSnapshot, type WatchlistSnapshot, type WatchlistState } from "./store";
 
 /**
  * The mobile eligibility adapter (plan 03): what the reader's own watchlist allows a list to
@@ -91,6 +91,22 @@ function match(films: readonly Film[], slugs: ReadonlySet<string>): Matched {
     bySlugs.set(slugs, found);
   }
   return found;
+}
+
+/**
+ * The snapshot for the session's current identity only. The provider hands a new account to
+ * the watchlist store in an effect, so for one render after a sign-out, an account switch or a
+ * new authentication generation the store can still hold the previous identity's list. That
+ * list is never usable here: signed out shows as needing sign-in, anything else as loading.
+ */
+export function currentSnapshot(
+  state: WatchlistState,
+  session: { userId: string | null; authGeneration: number },
+): WatchlistSnapshot {
+  if (!session.userId) return { status: "signedOut" };
+  if (state.userId !== session.userId || state.authGeneration !== session.authGeneration)
+    return { status: "loading" };
+  return watchlistSnapshot(state);
 }
 
 /** The snapshot of plan 01B, read against one catalogue. */

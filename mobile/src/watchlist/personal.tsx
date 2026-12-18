@@ -1,9 +1,15 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { Film } from "@readograph/core/data";
 import { useCatalogue } from "@/catalogue/provider";
+import { useSession } from "@/session/provider";
 import { useWatchlist } from "./provider";
-import { watchlistSnapshot } from "./store";
-import { usable, watchlistAccess, type Personal, type WatchlistAccess } from "./eligibility";
+import {
+  currentSnapshot,
+  usable,
+  watchlistAccess,
+  type Personal,
+  type WatchlistAccess,
+} from "./eligibility";
 
 const NO_FILMS: Film[] = [];
 
@@ -18,8 +24,14 @@ export function usePersonal(): Personal {
   const { catalogue } = useCatalogue();
   const { store } = useWatchlist();
   const state = useSyncExternalStore(store.subscribe, store.getState);
+  const { user, authGeneration } = useSession();
+  const userId = user?.id ?? null;
   const films = catalogue?.films ?? NO_FILMS;
-  const access = useMemo(() => watchlistAccess(films, watchlistSnapshot(state)), [films, state]);
+  // Read against the session's identity now, not the one the store was last handed.
+  const access = useMemo(
+    () => watchlistAccess(films, currentSnapshot(state, { userId, authGeneration })),
+    [films, state, userId, authGeneration],
+  );
   // Only what filters or marks counts toward the revision (see `sameAccess`).
   const listFilms = usable(access) ? access.films : null;
   const imported = usable(access) ? access.imported : 0;

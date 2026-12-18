@@ -1,4 +1,12 @@
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { ViewState } from "@readograph/core/catalogue";
 import { createViewStore, initialView, type ViewStore } from "./view-store";
 
@@ -81,4 +89,21 @@ export function useViewStore(): ViewStore {
 export function useView(): ViewState {
   const store = useViewStore();
   return useSyncExternalStore(store.subscribe, store.getState);
+}
+
+/**
+ * Starts a list again at its first result when its store is reset by a command (See my
+ * watchlist, plan 06's comparisons) or a recovery action (Turn off My watchlist, Show all my
+ * watchlist films). Films, Events and Radar all use it.
+ */
+export function useScrollToTopOnReset(
+  list: RefObject<{
+    scrollToOffset: (params: { offset: number; animated?: boolean }) => void;
+  } | null>,
+) {
+  const store = useViewStore();
+  useEffect(
+    () => store.onReset(() => list.current?.scrollToOffset({ offset: 0, animated: false })),
+    [store, list],
+  );
 }

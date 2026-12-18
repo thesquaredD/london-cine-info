@@ -21,7 +21,7 @@ import { filmCount, gridColumns, listItems, type ListItem } from "@/films/rows";
 import { SortMenu } from "@/films/sort-menu";
 import { useMorph } from "@/films/use-morph";
 import { useNow } from "@/films/use-now";
-import { useView, useViewStore } from "@/films/view-context";
+import { useScrollToTopOnReset, useView, useViewStore } from "@/films/view-context";
 import { filmResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
@@ -56,10 +56,7 @@ export default function FilmsScreen() {
   );
   const extraData = useMemo(() => ({ state, marks }), [state, marks]);
   // See my watchlist (and plan 06's comparisons) start the list again at its first result.
-  useEffect(
-    () => view.onReset(() => listRef.current?.scrollToOffset({ offset: 0, animated: false })),
-    [view],
-  );
+  useScrollToTopOnReset(listRef);
   const items = useMemo(() => listItems(films, state), [films, state]);
   const columns = useMemo(() => gridColumns(items), [items]);
 

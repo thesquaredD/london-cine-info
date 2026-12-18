@@ -289,6 +289,10 @@ and release-build timings of the picker.
   ViewState. With My watchlist on, films and event occurrences are restricted to eligible film
   IDs before core's selectors (restricting events first keeps core's missing-film fallback
   out). Radar's entries are qualified on the whole catalogue and only then restricted.
+  `currentSnapshot` reads the store only for the session's current user and authentication
+  generation, so the render before the provider hands over a new identity never shows the
+  previous reader's list; an unchanged list keeps its object across status reads, so polling
+  does not recount.
 - Markers: `WatchlistRibbon` (`src/watchlist/marker.tsx`, board "03 · Watchlist markers") is a
   brass ribbon on the poster's top corner in List, Posters, Radar and Events rows, and the
   detail page says "On your watchlist". It follows the reader's own list whether or not the
@@ -305,7 +309,8 @@ and release-build timings of the picker.
 - See my watchlist (`src/watchlist/command.ts`, `command-host.tsx`) resets only the Films home
   store through `filmsHomeReset` (search and every other filter cleared, sort and List/Posters
   kept, page 1, path `/`), returns the Films stack to its list (`router.dismissTo("/films")`)
-  and scrolls it to the top (`ViewStore.reset`/`onReset`). Plan 06 passes its comparison
+  and scrolls it to the top (`ViewStore.reset`/`useScrollToTopOnReset`, also used by Events and
+  Radar for the recovery actions). Plan 06 passes its comparison
   constraint to the same reset.
 
 Checked on the Android 14 emulator in Expo Go against local Functions/D1 with list rows edited

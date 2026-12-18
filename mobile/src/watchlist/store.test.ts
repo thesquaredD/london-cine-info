@@ -178,6 +178,28 @@ describe("Letterboxd connection store", () => {
     expect(store.getState().phase).toBe("notImported");
   });
 
+  it("keeps the same list object across status reads of an unchanged list", async () => {
+    const api = server();
+    api.db.username = "reader";
+    importDone(api.db, ["persona", "harakiri"]);
+    const store = createWatchlistStore();
+    await store.setAccount(api.account());
+    const first = store.getState().list;
+    const firstSet = (watchlistSnapshot(store.getState()) as { slugs: ReadonlySet<string> }).slugs;
+    // A fresh but equal response, as every poll, focus and foreground read returns.
+    api.db.slugs = ["persona", "harakiri"];
+    await store.reload();
+    expect(store.getState().list).toBe(first);
+    expect((watchlistSnapshot(store.getState()) as { slugs: ReadonlySet<string> }).slugs).toBe(
+      firstSet,
+    );
+    // A real change gives a new list.
+    importDone(api.db, ["persona", "harakiri", "ran"], NOW + 120);
+    await store.reload();
+    expect(store.getState().list).not.toBe(first);
+    expect(store.getState().list?.slugs).toEqual(["persona", "harakiri", "ran"]);
+  });
+
   it("reports a failed first import with the server's safe text and no list", async () => {
     const api = server();
     api.db.username = "reader";

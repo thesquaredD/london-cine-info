@@ -1,8 +1,8 @@
 import { useListRoute } from "@/navigation/list-route";
 import { DiscoverySections } from "@/discovery/sections";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { formatDate } from "@readograph/core/catalogue";
 import { groupEvents } from "@readograph/core/event-view";
 import { DEFAULT_DISPLAY, displayTitle } from "@readograph/core/display";
@@ -14,7 +14,7 @@ import { LinkPressable } from "@/ui/link-pressable";
 import { ResultsBar } from "@/films/discovery-bar";
 import { bookingLabel } from "@/films/present";
 import { useNow } from "@/films/use-now";
-import { useView } from "@/films/view-context";
+import { useView, useScrollToTopOnReset } from "@/films/view-context";
 import { eventResults, resultLabel } from "@/filters/results";
 import { SearchAndFilters } from "@/filters/search-and-filters";
 import { Banner, Notice } from "@/ui/notice";
@@ -41,6 +41,9 @@ export default function EventsScreen() {
   const catalogueStore = useCatalogueStore();
   const state = useView();
   const now = useNow();
+  const listRef = useRef<FlashListRef<Item>>(null);
+  // Turn off My watchlist and Show all my watchlist films start again at the first result.
+  useScrollToTopOnReset(listRef);
   const personal = usePersonal();
   const marks = watchlistMarks(personal.watchlist);
   const events = useMemo(
@@ -88,6 +91,7 @@ export default function EventsScreen() {
     <View style={styles.screen}>
       <DiscoverySections />
       <FlashList
+        ref={listRef}
         data={items}
         keyExtractor={(item) => item.key}
         getItemType={(item) => item.type}

@@ -1,8 +1,8 @@
 import { useListRoute } from "@/navigation/list-route";
 import { DiscoverySections } from "@/discovery/sections";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
+import { FlashList, type FlashListRef } from "@shopify/flash-list";
 import { formatDate, type SortKey } from "@readograph/core/catalogue";
 import { DEFAULT_DISPLAY } from "@readograph/core/display";
 import { isFilmFormat, isImaxFormat, screeningMatcher } from "@readograph/core/filters";
@@ -15,7 +15,7 @@ import { FilmRow } from "@/films/film-row";
 import { directorLine, nextScreening, rowRating } from "@/films/present";
 import { SortMenu } from "@/films/sort-menu";
 import { useNow } from "@/films/use-now";
-import { useView, useViewStore } from "@/films/view-context";
+import { useView, useViewStore, useScrollToTopOnReset } from "@/films/view-context";
 import { SORT_KEYS } from "@/films/view-store";
 import {
   radarIndex,
@@ -61,6 +61,9 @@ export default function RadarScreen() {
   const gauge = state.filmGauge;
 
   const entries = useMemo(() => (catalogue ? radarIndex(catalogue, now) : []), [catalogue, now]);
+  const listRef = useRef<FlashListRef<Film>>(null);
+  // Turn off My watchlist and Show all my watchlist films start again at the first result.
+  useScrollToTopOnReset(listRef);
   const personal = usePersonal();
   const marks = watchlistMarks(personal.watchlist);
   const films = useMemo(
@@ -175,6 +178,7 @@ export default function RadarScreen() {
     <View style={styles.screen}>
       <DiscoverySections />
       <FlashList
+        ref={listRef}
         data={films}
         keyExtractor={(film: Film) => film.id}
         contentInsetAdjustmentBehavior="automatic"
