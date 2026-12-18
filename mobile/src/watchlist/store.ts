@@ -127,7 +127,6 @@ function readList(value: unknown): ListResponse {
     !list ||
     typeof list !== "object" ||
     !Array.isArray(list.slugs) ||
-    list.slugs.length > 20000 ||
     !list.slugs.every((slug) => typeof slug === "string" && SLUG.test(slug)) ||
     typeof list.count !== "number" ||
     !Number.isInteger(list.count) ||
@@ -163,6 +162,9 @@ export function createWatchlistStore(clock: { now: () => number } = { now: Date.
   let checking = false;
   let error = "";
   let dispatchFailed = false;
+  // The request time the server reported when dispatch failed; a newer one means an import was
+  // requested since (by Refresh elsewhere or the daily sync), so the failure no longer applies.
+  let dispatchBaseline: number | null = null;
   let failureRetryAt: number | null = null;
   let watchers = 0;
   let foreground = true;
@@ -238,6 +240,10 @@ export function createWatchlistStore(clock: { now: () => number } = { now: Date.
     if (key !== normaliseUsername(username) || !me.username) list = null;
     username = me.username;
     sync = next.sync;
+    const requestedAt = next.sync?.requestedAt ?? null;
+    if (dispatchFailed && requestedAt !== null && requestedAt !== dispatchBaseline) {
+      dispatchFailed = false;
+    }
     stale = next.stale;
     // The server keeps one list per account; it is authoritative for the current username.
     list =
@@ -264,8 +270,12 @@ export function createWatchlistStore(clock: { now: () => number } = { now: Date.
     try {
       const me = readMe(await call<unknown>(target, "/api/me"));
       if (current !== epoch || request !== read) return false;
-      // Session expiry and account replacement are handled by the session store.
-      if (!me || me.userId !== target.userId) return false;
+      // Session expiry and account replacement are handled by the session store, but the reader
+      // still needs a way out if that has not happened yet (GET /api/me answers 200 {user:null}).
+      if (!me || me.userId !== target.userId) {
+        error = "Your watchlist status could not be checked. Please try again.";
+        return false;
+      }
       const next = readList(await call<unknown>(target, "/api/watchlist"));
       if (current !== epoch || request !== read) return false;
       if (
@@ -418,6 +428,7 @@ export function createWatchlistStore(clock: { now: () => number } = { now: Date.
           if (cancelled(failure) || current !== epoch) throw failure;
           if (failure instanceof AccountError && failure.status === 401) throw failure;
           dispatchFailed = true;
+          dispatchBaseline = sync?.requestedAt ?? null;
           throw failure;
         }
       });

@@ -302,6 +302,37 @@ describe("Letterboxd connection store", () => {
     expect(store.getState()).toMatchObject({ dispatchFailed: false, phase: "queued" });
   });
 
+  it("drops the not-started notice once the server reports a newer import request", async () => {
+    const api = server();
+    const store = createWatchlistStore();
+    await store.setAccount(api.account());
+    api.faults.push(
+      () => undefined,
+      () => new AccountError("The import could not be queued.", 503),
+    );
+    expect(await store.connect("reader")).toBe(false);
+    expect(store.getState().dispatchFailed).toBe(true);
+    // The daily sync queues and finishes an import without this device's Refresh.
+    api.db.sync = { ...idle, state: "queued", requestedAt: NOW + 120 };
+    importDone(api.db, ["a-film"], NOW + 300);
+    await store.reload();
+    expect(store.getState()).toMatchObject({ dispatchFailed: false, phase: "completed" });
+  });
+
+  it("offers Check again when the account read returns no user", async () => {
+    const api = server();
+    const store = createWatchlistStore();
+    api.faults.push(() => ({ user: null }));
+    await store.setAccount(api.account());
+    expect(store.getState()).toMatchObject({
+      phase: "loading",
+      error: "Your watchlist status could not be checked. Please try again.",
+    });
+    await store.reload();
+    expect(store.getState().phase).toBe("disconnected");
+    expect(store.getState().error).toBe("");
+  });
+
   it("keeps entered state recoverable when the PUT fails", async () => {
     const api = server();
     const store = createWatchlistStore();

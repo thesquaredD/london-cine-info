@@ -220,6 +220,7 @@ export function LetterboxdSection() {
       <View style={styles.actions}>
         <View style={styles.action}>
           <AccountButton
+            fill
             label={busy === "refresh" ? "Refreshing…" : "Refresh"}
             disabled={!!busy || pending || phase === "submitting" || !!retryAt}
             onPress={() => void store.refresh()}
@@ -227,6 +228,7 @@ export function LetterboxdSection() {
         </View>
         <View style={styles.action}>
           <AccountButton
+            fill
             primary
             label="See my watchlist"
             disabled={!seeMyWatchlist || !list}
