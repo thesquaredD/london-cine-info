@@ -96,15 +96,18 @@ export function createCalendarStore(clock: () => number = Date.now) {
       try {
         const result = await target.request<{ screenings?: unknown }>("/api/calendar");
         if (current !== epoch || request !== read) return false;
-        if (
-          !Array.isArray(result?.screenings) ||
-          !result.screenings.every(validSavedScreening) ||
-          new Set(result.screenings.map((item) => item.id)).size !== result.screenings.length
-        )
+        if (!Array.isArray(result?.screenings))
           throw new Error("Your saved screenings could not be read. Please try again.");
+        // One row that a stricter future rule rejects must not hide every other saved screening.
+        const seen = new Set<string>();
+        const rows = result.screenings.filter((item): item is CalendarScreening => {
+          if (!validSavedScreening(item) || seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
         // A save or removal was confirmed while this read was running: read again.
         if (base !== revision) continue;
-        screenings = [...result.screenings].sort(order);
+        screenings = rows.sort(order);
         error = "";
         loading = false;
         emit();
