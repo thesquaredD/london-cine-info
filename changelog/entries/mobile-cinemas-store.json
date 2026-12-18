@@ -1,0 +1,8 @@
+{
+  "id": "mobile-cinemas-store",
+  "type": "improved",
+  "title": "Prepare mobile cinema persistence",
+  "body": "Add the isolated guest and account cinema persistence state machine and its recovery tests.",
+  "visibility": "internal",
+  "reason": "Internal foundation only; the store is not mounted and no app or website behaviour changes."
+}
