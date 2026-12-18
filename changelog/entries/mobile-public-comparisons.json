@@ -1,0 +1,8 @@
+{
+  "id": "mobile-public-comparisons",
+  "type": "added",
+  "title": "Find a film together in the phone app",
+  "body": "Tick yourself, friends and anyone's public Letterboxd watchlist to see the films on everyone's list or on anyone's list. Public lists you add are kept only while the app is open and never send a friend request.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

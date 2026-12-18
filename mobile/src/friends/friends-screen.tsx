@@ -12,6 +12,7 @@ import { openWatchlistSetup } from "@/watchlist/setup";
 import { importDate, sharedFilmIds, sharedLabel } from "./overlap";
 import { FriendsFeedback, GroupLabel, PersonRow, friendStyles } from "./parts";
 import { useFriends, useFriendsRefresh, useFriendsStore } from "./provider";
+import { useOpenTogether } from "./together";
 import { friendGroups, type FriendList } from "./store";
 import type { Friend } from "@readograph/core/friends";
 import type { WatchlistAccess } from "@/watchlist/eligibility";
@@ -50,6 +51,7 @@ export function FriendsScreen() {
   const store = useFriendsStore();
   const { catalogue } = useCatalogue();
   const { watchlist: own } = usePersonal();
+  const openTogether = useOpenTogether();
   useFriendsRefresh();
 
   if (!user) {
@@ -66,6 +68,9 @@ export function FriendsScreen() {
           body="Sign in to add friends and see which films you all want to watch, and where they're on."
           action={{ label: "Sign in", onPress: () => router.push("/sign-in") }}
         />
+        <View style={styles.guest}>
+          <PublicCompare />
+        </View>
       </ScrollView>
     );
   }
@@ -102,81 +107,88 @@ export function FriendsScreen() {
   const requests = received.length + sent.length;
   const films = catalogue?.films ?? null;
   return (
-    <ScrollView
-      style={friendStyles.screen}
-      contentContainerStyle={friendStyles.content}
-      contentInsetAdjustmentBehavior="automatic"
-    >
-      {friends.readError ? (
-        <Banner>{`Showing friends from earlier. ${friends.readError}`}</Banner>
-      ) : null}
-      {friends.readError ? (
-        <View style={styles.retry}>
-          <AccountButton label="Try again" onPress={() => void store.reload()} />
+    <View style={friendStyles.screen}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={friendStyles.content}
+        contentInsetAdjustmentBehavior="automatic"
+      >
+        {friends.readError ? (
+          <Banner>{`Showing friends from earlier. ${friends.readError}`}</Banner>
+        ) : null}
+        {friends.readError ? (
+          <View style={styles.retry}>
+            <AccountButton label="Try again" onPress={() => void store.reload()} />
+          </View>
+        ) : null}
+        <FriendsFeedback state={friends} onReload={() => void store.reload()} />
+        {requests ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              received.length
+                ? `Friend requests, ${received.length} received`
+                : `Friend requests, ${sent.length} sent`
+            }
+            onPress={() => router.push("/friends/requests")}
+            style={({ pressed }) => [styles.requests, pressed && styles.pressed]}
+          >
+            <Icon name="addPerson" color={colors.muted} size={24} />
+            <Text size={4} style={styles.flex}>
+              Friend requests
+            </Text>
+            {received.length ? (
+              <View style={styles.badge}>
+                <Text size={2} weight="medium" tone="onBrass">
+                  {String(received.length)}
+                </Text>
+              </View>
+            ) : null}
+            <Text tone="muted" size={5} importantForAccessibility="no">
+              ›
+            </Text>
+          </Pressable>
+        ) : null}
+        {accepted.length ? (
+          <>
+            <GroupLabel>{`Your friends · ${accepted.length}`}</GroupLabel>
+            <View style={styles.rule}>
+              {accepted.map((friend) => {
+                const detail = friendDetail(friend, friends.lists.get(friend.id), films, own);
+                return (
+                  <PersonRow
+                    key={friend.id}
+                    name={friend.username}
+                    detail={detail}
+                    label={`${friend.username}. ${detail}`}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/friends/friend/[friend]",
+                        params: { friend: friend.id },
+                      })
+                    }
+                  />
+                );
+              })}
+            </View>
+            {own.status === "needsConnection" || own.status === "needsImport" ? (
+              <Notice
+                title="See films you both want to see"
+                body="Connect your Letterboxd watchlist in Account → Profile to count the films you and each friend want to see."
+                action={{ label: "Open Profile", onPress: () => openWatchlistSetup("profile") }}
+              />
+            ) : null}
+          </>
+        ) : (
+          <EmptyFriends />
+        )}
+      </ScrollView>
+      {accepted.length ? (
+        <View style={styles.footer}>
+          <AccountButton primary label="Find a film together" onPress={() => openTogether()} />
         </View>
       ) : null}
-      <FriendsFeedback state={friends} onReload={() => void store.reload()} />
-      {requests ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            received.length
-              ? `Friend requests, ${received.length} received`
-              : `Friend requests, ${sent.length} sent`
-          }
-          onPress={() => router.push("/friends/requests")}
-          style={({ pressed }) => [styles.requests, pressed && styles.pressed]}
-        >
-          <Icon name="addPerson" color={colors.muted} size={24} />
-          <Text size={4} style={styles.flex}>
-            Friend requests
-          </Text>
-          {received.length ? (
-            <View style={styles.badge}>
-              <Text size={2} weight="medium" tone="onBrass">
-                {String(received.length)}
-              </Text>
-            </View>
-          ) : null}
-          <Text tone="muted" size={5} importantForAccessibility="no">
-            ›
-          </Text>
-        </Pressable>
-      ) : null}
-      {accepted.length ? (
-        <>
-          <GroupLabel>{`Your friends · ${accepted.length}`}</GroupLabel>
-          <View style={styles.rule}>
-            {accepted.map((friend) => {
-              const detail = friendDetail(friend, friends.lists.get(friend.id), films, own);
-              return (
-                <PersonRow
-                  key={friend.id}
-                  name={friend.username}
-                  detail={detail}
-                  label={`${friend.username}. ${detail}`}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/friends/friend/[friend]",
-                      params: { friend: friend.id },
-                    })
-                  }
-                />
-              );
-            })}
-          </View>
-          {own.status === "needsConnection" || own.status === "needsImport" ? (
-            <Notice
-              title="See films you both want to see"
-              body="Connect your Letterboxd watchlist in Account → Profile to count the films you and each friend want to see."
-              action={{ label: "Open Profile", onPress: () => openWatchlistSetup("profile") }}
-            />
-          ) : null}
-        </>
-      ) : (
-        <EmptyFriends />
-      )}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -191,6 +203,20 @@ function EmptyFriends() {
         Add friends to see which films you all want to watch, and where they're on.
       </Text>
       <AccountButton primary label="Add a friend" onPress={() => router.push("/friends/add")} />
+      <PublicCompare />
+    </View>
+  );
+}
+
+/** Comparing public Letterboxd lists without friends or an account (board "06 · No friends yet"). */
+function PublicCompare() {
+  const open = useOpenTogether();
+  return (
+    <View style={styles.public}>
+      <Text size={2} tone="muted">
+        Friend not on Readograph? Compare with anyone's public Letterboxd watchlist.
+      </Text>
+      <AccountButton label="Compare Letterboxd watchlists" onPress={() => open()} />
     </View>
   );
 }
@@ -219,4 +245,17 @@ const styles = StyleSheet.create({
   },
   rule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.rowLine },
   empty: { padding: space.xl, gap: space.m, alignItems: "stretch" },
+  public: {
+    gap: space.m,
+    marginTop: space.m,
+    paddingTop: space.l,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.rowLine,
+  },
+  guest: { paddingHorizontal: space.xl },
+  footer: {
+    padding: space.l,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.rowLine,
+  },
 });
