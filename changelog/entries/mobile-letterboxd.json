@@ -1,0 +1,8 @@
+{
+  "id": "mobile-letterboxd",
+  "type": "added",
+  "title": "Connect Letterboxd in the phone app",
+  "body": "Account → Profile lets you connect your public Letterboxd watchlist and import it. Import progress, problems and the last import date show on Profile, and Refresh imports the list again.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

@@ -7,6 +7,7 @@ import { Notice } from "@/ui/notice";
 import { Text } from "@/ui/text";
 import { colors, space } from "@/ui/tokens";
 import { AccountButton, AccountFeedback, AccountInput } from "./controls";
+import { LetterboxdSection } from "./letterboxd";
 
 export function ProfileScreen() {
   const { user, loading, busy, hasSession, error, store } = useSession();
@@ -59,6 +60,7 @@ export function ProfileScreen() {
         </>
       ) : (
         <>
+          <LetterboxdSection />
           <View style={styles.section}>
             <Text size={5} weight="medium">
               Your profile

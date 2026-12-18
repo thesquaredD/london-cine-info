@@ -25,7 +25,8 @@ The requirements interview of 18 December 2026 is recorded in the
 [implementation plans](mobile-implementation/README.md), with API contracts, PR slices,
 acceptance criteria and device evidence for each item. Execute those plans in this order:
 
-1. Letterboxd connection, import status and manual refresh using the existing API.
+1. Letterboxd connection, import status and manual refresh using the existing API. Done in
+   01A and 01B (see "Letterboxd connection" below); See my watchlist waits for item 3.
 2. My cinemas: guest storage, one-time account merge and versioned saves. Show Edit cinemas
    only while My cinemas is selected.
 3. Watchlist filters and markers in Films, including real import/error states.
@@ -193,6 +194,34 @@ native deletion confirmation/cancel/completion and 1.6× system text. Screenshot
 outside Git. iOS Keychain persistence, one-time-code
 autofill, modal dismissal, VoiceOver and physical-phone checks remain open. Bundling an iOS
 export does not verify these runtime behaviours.
+
+## Letterboxd connection (plan 01B)
+
+- `src/watchlist/store.ts` is a pure store keyed by authentication generation and normalised
+  Letterboxd username. It reads `/api/me` and `/api/watchlist` together, validates both and
+  retries once when their username or `fetchedAt` disagree, then shows a recoverable notice.
+  Lifecycle phases: signed out, loading, disconnected, not imported, submitting, queued,
+  importing, completed and failed. The last good list stays in memory through a same-username
+  refresh or failure; a valid empty import is ready, not "never imported".
+- Save and import is `PUT /api/me` then `POST /api/watchlist/refresh`. If the PUT succeeds and
+  the POST fails, Profile says the username is saved and offers Refresh, which repeats only the
+  POST. Retry times come only from `Retry-After` or the server's `sync.retryAt`.
+- `src/watchlist/provider.tsx` binds requests to the session generation (01A). Status is read
+  on sign-in, on return to the foreground and when Profile gains focus. Polling runs every 15
+  seconds only while an import is queued or running, Profile is focused and the app is in the
+  foreground.
+- `useWatchlistSnapshot()` gives plan 03 a signed-out/loading/disconnected/not-imported/ready/
+  error snapshot. See my watchlist stays disabled with a short explanation until plan 03
+  registers the Films command with `useRegisterSeeMyWatchlist`.
+
+Checked on the Android 14 emulator against local Functions/D1 (Expo Go): save and queue, the
+cooldown 429 after a saved username change, Refresh, change and disconnect, polling start/stop
+on focus and background, and 1.6× text. Local development queues but never runs an import, so
+importing, completed and failed states were driven by editing the isolated local
+`watchlist_sync`/`watchlist_items` rows; dispatch 503 after a saved username, malformed
+responses, username/list mismatch and account changes are covered by fault injection in
+`store.test.ts`. Still pending: a real Letterboxd import through the production importer, iOS
+runtime and VoiceOver checks, TalkBack, and physical-phone checks.
 
 ## Catalogue loading (plan section B)
 

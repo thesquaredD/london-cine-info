@@ -42,7 +42,9 @@ export function AccountButton({
         pressed && styles.pressed,
       ]}
     >
-      <Text tone={primary ? "onRed" : "fg"}>{label}</Text>
+      <Text tone={primary ? "onRed" : "fg"} style={styles.label}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -89,6 +91,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  label: { textAlign: "center" },
   primary: { backgroundColor: colors.red, borderColor: colors.red },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.75 },
