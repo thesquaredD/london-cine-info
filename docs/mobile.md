@@ -47,8 +47,19 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    Letterboxd list on a phone.
 
 Then PR 7 prepares the full-feature Android public release. Its first slice, 07A (SDK
-compatibility and mobile CI), is done (see "SDK compatibility and mobile CI" below); 07B is
-next. Developer accounts, an EAS
+compatibility and mobile CI), is done (see "SDK compatibility and mobile CI" below). 07B's
+build configuration is done (see "Build profiles and Android permissions" below): EAS
+profiles, the permission audit, the target API check, backup behaviour and the account
+deletion URL finding. Still open in 07B, in this order:
+
+1. A decision on the website deletion page (signed-out visitors to `/account#delete` see a
+   sign-in form and nothing about deletion; see the finding below), then the small web
+   change if wanted.
+2. Link the maintainer's EAS project (`eas init`), then a first preview build.
+3. Icons, adaptive icon, splash and store graphics; screenshots and listing text.
+4. The privacy page update, the Data safety form and reviewer instructions.
+
+Developer accounts, an EAS
 project and physical test devices are not available yet; the
 [release plan](mobile-implementation/07-android-release.md) records those prerequisites and
 the required Google Play test/verification steps. iOS store release follows later.
@@ -127,6 +138,114 @@ job of `ci.yml`, which runs on every pull request. `main` has no required checks
 the path-filtered job cannot block an unrelated pull request. If `compatibility` is ever made a
 required check, drop the `paths` filter or add an always-running summary job first.
 
+## Build profiles and Android permissions (plan 07B)
+
+### EAS profiles
+
+`mobile/eas.json` has three build profiles. No EAS project is linked: `app.json` has no
+`extra.eas.projectId` and no `owner`, so no cloud build can run until the maintainer links one.
+
+| Profile       | Android output                                       | Use                                        |
+| ------------- | ---------------------------------------------------- | ------------------------------------------ |
+| `development` | Debug APK (`gradleCommand: ":app:assembleDebug"`)    | Loads JavaScript from Metro; internal only |
+| `preview`     | Release APK (`buildType: "apk"`)                     | Install directly on a test phone           |
+| `production`  | Signed AAB (`buildType: "app-bundle"`), store upload | Google Play                                |
+
+- `cli.appVersionSource` is `remote` and `production` has `autoIncrement: true`: EAS stores
+  the Android `versionCode` and raises it on every production build, so no build can reuse a
+  code Play has already seen. `version` in `app.json` (now 0.1.0) stays the readable
+  `versionName`; change it by hand for a release.
+- `runtimeVersion` uses the `appVersion` policy. The app has no `expo-updates` and no update
+  URL, so nothing is delivered over the air; the policy only fixes what a future update would
+  have to match.
+- The development profile is a plain debug build, not a development client. It needs no
+  `expo-dev-client`: a debug build has React Native's own developer menu and loads the bundle
+  from Metro (`adb reverse tcp:8081 tcp:8081` on a USB phone, or the developer menu's bundler
+  address). Add `expo-dev-client` and `developmentClient: true` later only if a QR-code
+  launcher is wanted. iOS has `buildConfiguration: "Debug"` for a simulator build.
+- Signing: let EAS generate and keep the upload key (`credentialsSource: remote`, the default)
+  and enrol in Play App Signing. Keystores, `google-services.json`, service-account keys and
+  tokens stay out of Git (`mobile/.gitignore` already ignores `*.jks`, `*.p8`, `*.p12`, `*.key`
+  and `*.pem`).
+
+To link the project later, in `mobile/` and signed in to the maintainer's Expo account:
+`npx eas-cli@latest init` (writes `extra.eas.projectId` and `owner` into `app.json`; commit
+that), then `npx eas-cli@latest build --platform android --profile preview`.
+
+### Android permissions
+
+Checked on 19 December 2026 against the generated native project
+(`npx expo prebuild --platform android`), the merged release manifest
+(`android/app/build/intermediates/merged_manifest/release/…`), the manifest merger report and
+`aapt2 dump badging` of the release APK.
+
+| Permission                                                 | Source                                                                  | Result  | Why                                                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION               | `expo-location` plugin and library manifest                             | Kept    | Near me and My cinemas ordering; asked for only when the reader taps Use my location         |
+| INTERNET                                                   | Prebuild template, `expo-file-system`, `expo-image`                     | Kept    | Catalogue, account API                                                                       |
+| ACCESS_NETWORK_STATE                                       | `expo-image` (Glide) library manifest                                   | Kept    | Normal permission; Glide restarts failed image loads when the network returns                |
+| DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION                   | `androidx.core`                                                         | Kept    | Signature permission private to the app                                                      |
+| READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE (max SDK 32) | Prebuild template, `expo-file-system` plugin and manifest, `expo-image` | Blocked | The app writes only to its own cache (`Paths.cache`), which needs no permission              |
+| SYSTEM_ALERT_WINDOW                                        | Prebuild template ("optional permissions")                              | Blocked | Used only by React Native's debug overlay; debug builds still get it from the debug manifest |
+| VIBRATE                                                    | Prebuild template ("optional permissions")                              | Blocked | No code vibrates or uses haptics                                                             |
+| USE_BIOMETRIC, USE_FINGERPRINT                             | `androidx.biometric` through `expo-secure-store`                        | Blocked | The session is stored without `requireAuthentication`                                        |
+| READ_CALENDAR, WRITE_CALENDAR                              | `expo-calendar`                                                         | Blocked | Already blocked in 04B; the system add-event screen needs no permission                      |
+
+The release APK now requests only coarse and fine location, INTERNET, ACCESS_NETWORK_STATE
+and the androidx signature permission. ACCESS_BACKGROUND_LOCATION, FOREGROUND_SERVICE and
+FOREGROUND_SERVICE_LOCATION are absent: `expo-location` adds them only with
+`isAndroidBackgroundLocationEnabled` or `isAndroidForegroundServiceEnabled`, which the app does
+not set. Its library manifest still declares two location services with
+`foregroundServiceType="location"`, but without FOREGROUND_SERVICE they cannot start. The
+permission dialog offers While using the app, Only this time and Don't allow, with no "all the
+time" choice.
+
+Checked in a local release build on the Android 14 emulator after blocking: posters load,
+Share .ics file writes the file and opens the system share sheet with
+`readograph-screening.ics`, and the location dialog appears. A debug build of the same native
+configuration (the release build always talks to `readograph.com`) signed in against a local
+API, stored the session in SecureStore and restored it after a force stop. The emulator
+delivered no location fix to any provider (`dumpsys location` showed no last location), so
+the Near me result list was not seen; no location permission changed.
+
+### Target API
+
+SDK 58 builds with `compileSdkVersion` 37, `targetSdkVersion` 36 and `minSdkVersion` 24
+(React Native 0.88's defaults, confirmed in the merged manifest). Google Play requires new
+apps and updates to target Android 16 (API 36) from 31 August 2026
+([Target API level requirements](https://developer.android.com/google/play/requirements/target-sdk),
+read 19 December 2026), so no override is needed. Recheck before each store release.
+
+### Backup and reinstall
+
+`expo-secure-store`'s config plugin sets `android:allowBackup="true"` with its own rules
+(`android:fullBackupContent` for Android 11 and earlier, `android:dataExtractionRules` for
+Android 12 and later). Both rules include only shared preferences and exclude the
+`SecureStore` preferences file, in cloud backup and in device-to-device transfer. Because
+they name only shared preferences, AsyncStorage (guest cinemas, display choices, analytics
+consent), files and the cache are not backed up either.
+
+Checked on the emulator with the local backup transport (`bmgr backupnow`): the backup held
+three preference files (`expo.modules.permissions.asked`, `WebViewChromiumPrefs` and
+`expo.modules.kotlin.PersistentDataManager`), not `SecureStore.xml` or the AsyncStorage
+database. After uninstalling and reinstalling, Android restored that backup and the app
+opened signed out with no error. So a reinstall or a new phone always signs the reader out;
+they sign in again with an email code. The old session is not revoked on the server and lapses
+at its normal expiry. Guest cinemas and other local choices are also gone after a reinstall.
+
+### Account deletion URL for Google Play
+
+The website's deletion path is `https://readograph.com/account#delete`, which the privacy page
+already links. Signed in, it shows the Delete account section with its confirmation and the
+existing `DELETE /api/me`. Signed out, the same URL shows the heading "Sign in", the email
+form and "With an account"; nothing on it mentions deletion, and after the email link the
+reader lands on `/watchlist`, not back on Delete account. Google asks for a web resource that
+clearly explains how to request deletion, so a small web change is recommended before the
+Play listing: a short signed-out "Delete your account" section on `/account` (sign in with
+the account's email, then Delete account at the bottom; or ask by email), keeping the
+existing email verification and delete API. The maintainer decides; this PR does not change
+the website.
+
 ## Running it on a phone
 
 The development Mac has an Android SDK and an emulator but no Xcode, so Android can be run
@@ -144,9 +263,8 @@ locally and iOS cannot. Three ways to run the app:
      that Expo Go 58.0.5 does not contain.
    - The app's own icon, name and Android package are Expo Go's.
 2. **The Android emulator on the development Mac**, with Expo Go or a local release build (below).
-3. **A development or preview build through EAS.** EAS profiles arrive with PR 7; until then
-   `npx eas-cli@latest build --profile development` needs `expo-dev-client` and an `eas.json`,
-   which are not in the repository. A build embeds League Spartan through the `expo-font` config
+3. **A development or preview build through EAS**, once the maintainer has linked an EAS
+   project (see "Build profiles and Android permissions" below). A build embeds League Spartan through the `expo-font` config
    plugin and the native modules listed in `mobile/package.json`.
 
 ### The emulator loop
