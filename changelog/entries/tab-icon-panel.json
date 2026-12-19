@@ -1,0 +1,7 @@
+{
+  "id": "tab-icon-panel",
+  "type": "improved",
+  "title": "A new icon in your browser tab",
+  "body": "Readograph’s browser tab now shows a small cinema letter board instead of the old LCI letters.",
+  "visibility": "public"
+}
