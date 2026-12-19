@@ -1,0 +1,10 @@
+{
+  "id": "privacy-phone-app",
+  "type": "improved",
+  "title": "The privacy policy covers the phone app",
+  "body": "The privacy policy now explains what the phone app keeps on your phone, what it sends, how it uses your location and how its usage analytics choice works.",
+  "href": "/privacy#phone-app",
+  "linkLabel": "Read the phone app section",
+  "visibility": "public",
+  "feature": "mobile-app"
+}
