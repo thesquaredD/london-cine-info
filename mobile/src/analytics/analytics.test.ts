@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { safeAnalyticsProperties } from "@readograph/core/analytics";
 import { createAccountApi } from "../session/api";
 import { accountAnalyticsHeader } from "./account-header";
 import { createAnalyticsClient, type AnalyticsTransport } from "./client";
@@ -234,8 +235,8 @@ describe("analytics capture", () => {
     client.capture("film_opened", {
       film_id: "the-devils-1971",
       path: "/a/private/path?email=reader@example.com",
+      // None of these may leave the phone. Core allows on_watchlist for the website only.
       on_watchlist: true,
-      // None of these may leave the phone.
       email: "reader@example.com",
       username: "reader",
       letterboxd: "reader",
@@ -254,7 +255,6 @@ describe("analytics capture", () => {
       film_id: "the-devils-1971",
       path: "/",
       $pathname: "/",
-      on_watchlist: true,
       signed_in: true,
       device_type: "mobile",
       environment: "test",
@@ -264,9 +264,30 @@ describe("analytics capture", () => {
       query: "contact me at [email] [url]",
     });
     expect(properties.distinct_id).toMatch(/^install-\d+$/);
-    for (const key of ["email", "username", "letterboxd", "latitude", "token", "watchlist_slugs"])
+    for (const key of [
+      "on_watchlist",
+      "email",
+      "username",
+      "letterboxd",
+      "latitude",
+      "token",
+      "watchlist_slugs",
+    ])
       expect(properties).not.toHaveProperty(key);
     expect(JSON.stringify(body)).not.toMatch(/reader@example\.com|generation-7/);
+  });
+
+  it("drops the watchlist flag that core allows for the website", async () => {
+    // Core's shared allowlist keeps on_watchlist for the website, so the app must remove it.
+    expect(safeAnalyticsProperties({ on_watchlist: true })).toHaveProperty("on_watchlist", true);
+    const { consent, client, sent } = harness();
+    await consent.load();
+    await consent.setEnabled(true);
+    for (const event of ["film_opened", "booking_clicked"] as const)
+      client.capture(event, { film_id: "f1", path: "/", on_watchlist: false });
+    await client.flush();
+    expect(sent).toHaveLength(2);
+    for (const { body } of sent) expect(body.properties).not.toHaveProperty("on_watchlist");
   });
 
   it("rejects events that are not in core's list", async () => {

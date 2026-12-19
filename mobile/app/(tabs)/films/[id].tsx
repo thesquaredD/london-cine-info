@@ -94,7 +94,6 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
     analytics.capture("film_opened", {
       film_id: film.id,
       path: state.path,
-      on_watchlist: marked,
       watchlist: !!state.watchlist,
     });
     // Once per film opened, not again when the watchlist or filters change.

@@ -1,0 +1,8 @@
+{
+  "id": "mobile-analytics-no-watchlist",
+  "type": "fixed",
+  "title": "Phone app analytics no longer send the watchlist flag",
+  "body": "The unreleased phone app's film-opened event no longer says whether the film is on the reader's watchlist.",
+  "visibility": "internal",
+  "reason": "The unreleased phone app's analytics stop sending the watchlist flag, so its Settings text and the privacy page's phone app section are accurate. No released app sent it, and website analytics are unchanged."
+}
