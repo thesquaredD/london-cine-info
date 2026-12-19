@@ -50,6 +50,7 @@
       "expo-image",
       "expo-status-bar",
       "./plugins/with-android-back.cjs",
+      "./plugins/without-location-services.cjs",
       [
         "expo-calendar",
         {

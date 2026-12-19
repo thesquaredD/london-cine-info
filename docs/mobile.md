@@ -195,8 +195,10 @@ The release APK now requests only coarse and fine location, INTERNET, ACCESS_NET
 and the androidx signature permission. ACCESS_BACKGROUND_LOCATION, FOREGROUND_SERVICE and
 FOREGROUND_SERVICE_LOCATION are absent: `expo-location` adds them only with
 `isAndroidBackgroundLocationEnabled` or `isAndroidForegroundServiceEnabled`, which the app does
-not set. Its library manifest still declares two location services with
-`foregroundServiceType="location"`, but without FOREGROUND_SERVICE they cannot start. The
+not set. Its library manifest also declares two location services with
+`foregroundServiceType="location"`; `plugins/without-location-services.cjs` removes both from
+the merged manifest (`tools:node="remove"`), so Play Console has no foreground-service type to
+ask about. Remove the plugin if the app ever needs background location. The
 permission dialog offers While using the app, Only this time and Don't allow, with no "all the
 time" choice.
 
