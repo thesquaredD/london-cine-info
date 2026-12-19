@@ -435,11 +435,10 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
                   <li>a booking link opened</li>
                   <li>screening details opened</li>
                 </ul>
-                Each event carries the film and cinema involved, the screen it came from, whether
-                the film is on your watchlist and whether you are signed in. It is sent with a
-                random ID that is not linked to your account. The ID is replaced when the app
-                starts, when you sign in or out and when you turn analytics off. Turning it off
-                stops sending at once and drops events not yet sent.
+                Each event carries the film and cinema involved, the screen it came from and whether
+                you are signed in. It is sent with a random ID that is not linked to your account.
+                The ID is replaced when the app starts, when you sign in or out and when you turn
+                analytics off. Turning it off stops sending at once and drops events not yet sent.
               </dd>
               <dt>Account requests</dt>
               <dd>

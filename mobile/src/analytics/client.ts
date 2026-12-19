@@ -43,6 +43,13 @@ export type AnalyticsClientOptions = {
 type Queued = { event: AnalyticsEvent; properties: AnalyticsProperties; timestamp: string };
 const MAX_QUEUE = 50;
 const events = new Set<string>(ANALYTICS_EVENTS);
+/**
+ * Core's allowlist is shared with the website, which records whether a film is on the reader's
+ * watchlist (`on_watchlist`) and whether the My watchlist filter is on (`watchlist`). The app
+ * sends neither: Settings tells readers it never sends their watchlist, and the filter flag
+ * with a film ID would reveal it too.
+ */
+const APP_EXCLUDED_PROPERTIES = ["on_watchlist", "watchlist"] as const;
 
 export function createAnalyticsClient(options: AnalyticsClientOptions) {
   const { consent, endpoint, transport, randomId } = options;
@@ -147,6 +154,7 @@ export function createAnalyticsClient(options: AnalyticsClientOptions) {
           signed_in: signedIn,
           device_type: "mobile",
         });
+        for (const key of APP_EXCLUDED_PROPERTIES) delete safe[key];
         queue.push({ event, properties: safe, timestamp: new Date().toISOString() });
         if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE);
         schedule();
