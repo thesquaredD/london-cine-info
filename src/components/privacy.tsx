@@ -47,6 +47,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
         ["purposes", "Purposes"],
         ["storage", "Browser storage"],
         ["analytics", "Analytics choice"],
+        ["phone-app", "Phone app"],
         ["feedback", "Feedback"],
         ["sharing", "Providers"],
         ["retention", "Retention"],
@@ -70,7 +71,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           Privacy
         </h2>
         <p class="prose-meta">
-          Last updated 10 November 2026 · Operator Diogo Diogo ·{" "}
+          Last updated 19 December 2026 · Operator Diogo Diogo ·{" "}
           <a href={`mailto:${contact}`}>Contact</a>
         </p>
       </header>
@@ -89,7 +90,8 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
             Account information provides the features you choose; weekly emails are off by default.
           </li>
           <li>
-            You can turn off <a href="#analytics">site analytics</a> in this browser.
+            You can turn off <a href="#analytics">site analytics</a> in this browser. If you use the{" "}
+            <a href="#phone-app">phone app</a>, its analytics are off unless you turn them on.
           </li>
           <li>
             You can{" "}
@@ -359,10 +361,106 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
               outcomes independently of browser preferences.
             </p>
           </section>
+          <section class="prose-section" id="phone-app" tabIndex={-1} aria-labelledby="phone-app-h">
+            <h2 class="prose-h2" id="phone-app-h">
+              <span class="prose-num" aria-hidden="true">
+                06
+              </span>
+              The Readograph phone app
+            </h2>
+            <p>
+              If you use the Readograph phone app, you use the same account and the same Readograph
+              server as on the website. This section explains what is different in the app.
+            </p>
+            <dl>
+              <dt>Signing in</dt>
+              <dd>You sign in with the six-digit code from the same sign-in email.</dd>
+              <dt>Your session</dt>
+              <dd>
+                The app keeps your sign-in session in the phone’s secure storage: the Android
+                Keystore or the iPhone Keychain. Signing out ends the session on our server and
+                removes it from the phone. On Android the session is left out of phone backups and
+                transfers to a new phone, so after reinstalling the app or changing phone you sign
+                in again.
+              </dd>
+              <dt>Kept on the phone</dt>
+              <dd>
+                The app stores these on the phone only:
+                <ul>
+                  <li>
+                    cinemas you add to My cinemas while signed out, with a random identifier; both
+                    are added to your account if you sign in
+                  </li>
+                  <li>whether you browse films as a list or as posters</li>
+                  <li>your usage analytics choice</li>
+                </ul>
+                On Android these are not included in phone backups. Title, rating-order and
+                hide-ratings choices in Settings last until the app is closed.
+              </dd>
+              <dt>Stored with your account</dt>
+              <dd>
+                Saved screenings, My cinemas, your Letterboxd username and imported watchlist,
+                friends and weekly email choices are stored with your account on our server, as on
+                the website. The app and the website show the same choices.
+              </dd>
+              <dt>Location</dt>
+              <dd>
+                Location is optional. The app asks for permission only when you tap Use my location
+                in Near me or Choose cinemas. If you allow it, the app reads your position when you
+                open either one, only while the app is open, and uses it on the phone to list
+                cinemas by distance. Your position is never stored or sent to us. The app does not
+                use location in the background.
+              </dd>
+              <dt>Friends and public lists</dt>
+              <dd>
+                Friends’ imported watchlists are read from our server only for accepted friends.
+                Find a film together can also compare public Letterboxd watchlists by username;
+                those requests do not identify your account. The app holds these lists in memory
+                until you close it or sign in or out, and does not save them. Our server keeps each
+                public watchlist page for up to one hour.
+              </dd>
+              <dt>Phone calendar</dt>
+              <dd>
+                Add to calendar opens your phone’s own calendar screen with the screening filled in,
+                or shares an .ics file. The app has no calendar permission and cannot read your
+                calendar.
+              </dd>
+              <dt>Usage analytics</dt>
+              <dd>
+                Off unless you turn on Share usage analytics in Account → Settings. When it is on,
+                the app sends these events to PostHog EU through the same address as the website:
+                <ul>
+                  <li>a film opened</li>
+                  <li>a switch between list and posters</li>
+                  <li>a booking link opened</li>
+                  <li>screening details opened</li>
+                </ul>
+                Each event carries the film and cinema involved, the screen it came from, whether
+                the film is on your watchlist and whether you are signed in. It is sent with a
+                random ID that is not linked to your account. The ID is replaced when the app
+                starts, when you sign in or out and when you turn analytics off. Turning it off
+                stops sending at once and drops events not yet sent.
+              </dd>
+              <dt>Account requests</dt>
+              <dd>
+                Whatever your choice, the app asks our server not to record analytics for its
+                account requests. Watchlist imports, including ones you start in the app, can still
+                record limited operational outcomes, as on the website.
+              </dd>
+              <dt>Deleting your account</dt>
+              <dd>
+                In the app, use Delete account in Account → Profile. On the website, sign in and use{" "}
+                <PageLink href="/account#delete" onNavigate={onNavigate}>
+                  Delete account
+                </PageLink>
+                . Deleting in the app also removes the session from the phone.
+              </dd>
+            </dl>
+          </section>
           <section class="prose-section" id="feedback" tabIndex={-1} aria-labelledby="feedback-h">
             <h2 class="prose-h2" id="feedback-h">
               <span class="prose-num" aria-hidden="true">
-                06
+                07
               </span>
               Feedback you send
             </h2>
@@ -398,7 +496,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           <section class="prose-section" id="sharing" tabIndex={-1} aria-labelledby="sharing-h">
             <h2 class="prose-h2" id="sharing-h">
               <span class="prose-num" aria-hidden="true">
-                07
+                08
               </span>
               Service providers and external sites
             </h2>
@@ -444,7 +542,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           <section class="prose-section" id="retention" tabIndex={-1} aria-labelledby="retention-h">
             <h2 class="prose-h2" id="retention-h">
               <span class="prose-num" aria-hidden="true">
-                08
+                09
               </span>
               How long information stays
             </h2>
@@ -494,6 +592,14 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
                     </td>
                   </tr>
                   <tr>
+                    <td>Phone app</td>
+                    <td>
+                      The app’s session stays in the phone’s secure storage until you sign out or
+                      the app finds it has expired. Other choices the app stores stay on the phone
+                      until you delete the app.
+                    </td>
+                  </tr>
+                  <tr>
                     <td>Browser choices</td>
                     <td>
                       Guest browser storage remains until you clear it; session choices are held for
@@ -515,7 +621,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           <section class="prose-section" id="security" tabIndex={-1} aria-labelledby="security-h">
             <h2 class="prose-h2" id="security-h">
               <span class="prose-num" aria-hidden="true">
-                09
+                10
               </span>
               Keeping information secure
             </h2>
@@ -532,7 +638,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           <section class="prose-section" id="rights" tabIndex={-1} aria-labelledby="rights-h">
             <h2 class="prose-h2" id="rights-h">
               <span class="prose-num" aria-hidden="true">
-                10
+                11
               </span>
               Your choices and data rights
             </h2>
@@ -589,7 +695,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           <section class="prose-section" id="changes" tabIndex={-1} aria-labelledby="changes-h">
             <h2 class="prose-h2" id="changes-h">
               <span class="prose-num" aria-hidden="true">
-                11
+                12
               </span>
               Changes to this policy
             </h2>

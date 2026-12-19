@@ -20,6 +20,7 @@ test("Privacy identifies the operator, explains current data practices and keeps
     "purposes",
     "storage",
     "analytics",
+    "phone-app",
     "sharing",
     "retention",
     "security",
@@ -30,6 +31,7 @@ test("Privacy identifies the operator, explains current data practices and keeps
   await expect(policy).toContainText("15 minutes");
   await expect(policy).toContainText("90 days");
   await expect(policy).toContainText("up to one hour");
+  await expect(policy.locator("#phone-app")).toContainText("never stored or sent to us");
   await expect(policy).toContainText(
     "does not automatically delete separately collected analytics",
   );
