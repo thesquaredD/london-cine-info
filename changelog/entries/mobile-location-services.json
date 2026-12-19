@@ -1,0 +1,8 @@
+{
+  "id": "mobile-location-services",
+  "type": "improved",
+  "title": "Remove unused location services from the phone app's Android build",
+  "body": "The Android build no longer declares the location library's background and foreground-service entries, which the app never starts.",
+  "visibility": "internal",
+  "reason": "Native build configuration for the unreleased phone app only; location still works in the foreground exactly as before and the website is unchanged."
+}
