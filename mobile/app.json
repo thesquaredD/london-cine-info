@@ -10,12 +10,18 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#171310",
+    "icon": "./assets/icon/icon.png",
     "ios": {
       "bundleIdentifier": "com.readograph.app",
       "supportsTablet": false
     },
     "android": {
       "package": "com.readograph.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/adaptive-foreground.png",
+        "backgroundImage": "./assets/icon/adaptive-background.png",
+        "monochromeImage": "./assets/icon/adaptive-monochrome.png"
+      },
       "predictiveBackGestureEnabled": true,
       "blockedPermissions": [
         "android.permission.READ_CALENDAR",
@@ -56,6 +62,14 @@
         {
           "calendarPermission": false,
           "remindersPermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#171310",
+          "image": "./assets/icon/splash.png",
+          "imageWidth": 150
         }
       ]
     ],
