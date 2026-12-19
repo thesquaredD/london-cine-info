@@ -46,7 +46,9 @@ acceptance criteria and device evidence for each item. Execute those plans in th
    below). Remaining: the iOS and TalkBack/VoiceOver checks listed there, and a real public
    Letterboxd list on a phone.
 
-Then PR 7 prepares the full-feature Android public release. Developer accounts, an EAS
+Then PR 7 prepares the full-feature Android public release. Its first slice, 07A (SDK
+compatibility and mobile CI), is done (see "SDK compatibility and mobile CI" below); 07B is
+next. Developer accounts, an EAS
 project and physical test devices are not available yet; the
 [release plan](mobile-implementation/07-android-release.md) records those prerequisites and
 the required Google Play test/verification steps. iOS store release follows later.
@@ -65,9 +67,10 @@ npx expo export --platform ios --output-dir dist/ios          # bundling smoke t
 npx expo export --platform android --output-dir dist/android
 ```
 
-The Mobile compatibility workflow runs expo-doctor and both platform exports for mobile, core,
-workspace dependency and workflow changes. Existing CI retains typecheck, lint, tests and
-website checks. Cloud builds are not run automatically.
+The Mobile compatibility workflow (`.github/workflows/mobile.yml`, job `compatibility`) runs
+expo-doctor and both platform exports for mobile, core, workspace dependency and workflow
+changes. Existing CI retains typecheck, lint, tests and website checks. Cloud builds are not run
+automatically. See "SDK compatibility and mobile CI (plan 07A)" below.
 
 The root `npm run typecheck` includes `tsc -p mobile`, `npm run lint` lints `mobile/`, and
 `npm test` runs the app's Vitest suites (`mobile/src/**/*.test.ts`). `ios/` and `android/` are
@@ -95,6 +98,34 @@ To move to a later SDK, run `npx expo install expo@^<n>` and `npx expo install -
 `mobile/`, set the two `overrides` to the React version the new React Native needs, and run
 `npm install` at the root. If `npm ls react-native` then shows two copies, the lockfile kept the
 old tree: remove the app's packages from it and resolve them again.
+
+## SDK compatibility and mobile CI (plan 07A)
+
+The SDK 58 alignment and the Mobile compatibility workflow landed in #91. A recheck on
+18 December 2026, after plans 01–06 had added `expo-calendar`, `expo-crypto`, `expo-sharing`
+and `@gorhom/bottom-sheet`, found nothing to change:
+
+- `npx expo install --check` in `mobile/`: "Dependencies are up to date".
+- `npx expo-doctor`: 20/20 checks passed, with no exclusions in `mobile/package.json`.
+- `npm ls react react-native`: one copy of each (React 19.3.0, React Native 0.88.2).
+- `npx expo config --type introspect --json`: Android permissions are coarse and fine
+  location, `INTERNET` and the two storage permissions; `READ_CALENDAR` and
+  `WRITE_CALENDAR` stay blocked.
+
+Installed versions at that check, besides the table above: Gesture Handler 3.3.0,
+`@gorhom/bottom-sheet` 5.2.14, `expo-calendar` 58.0.8, `expo-location` 58.0.24,
+`expo-secure-store` 58.0.4, `expo-font` 58.0.12 and `expo-image` 58.0.19. No dependency
+changed, so no new emulator pass was needed; #91 recorded the Expo Go and release-build
+observations for its upgrade.
+
+The `compatibility` job runs on pull requests and pushes to `main` that touch `mobile/**`
+(including `app.json`, `eas.json` and config plugins), `packages/core/**`, the root
+`package.json` or `package-lock.json`, or the workflow itself, and on manual dispatch. It runs
+`npm ci` with the npm cache, `npx expo-doctor` and both platform exports, in about a minute and a
+half, with a 20-minute limit. Mobile and core typecheck, lint and unit tests stay in the `check`
+job of `ci.yml`, which runs on every pull request. `main` has no required checks, so skipping
+the path-filtered job cannot block an unrelated pull request. If `compatibility` is ever made a
+required check, drop the `paths` filter or add an always-running summary job first.
 
 ## Running it on a phone
 

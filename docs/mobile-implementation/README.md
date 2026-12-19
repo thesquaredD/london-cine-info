@@ -128,9 +128,9 @@ Infrastructure-only fragments are internal with a reviewable reason. Keep the se
 `hello@mail.london-cine.info`, analytics proxy `works.london-cine.info`, and the shared
 `SITE_ORIGIN` constant.
 
-expo-doctor currently flags 12 pinned dependencies behind the SDK 58 recommendations. Record
-the baseline honestly in early PRs. Resolve it in the dedicated compatibility slice; do not
-add ignore rules to obtain a green report. Recheck versions when executing that slice.
+expo-doctor passes 20/20 since the compatibility slice (#91, rechecked in 07A). Keep it green
+without ignore rules or exclusions; a new mismatch is fixed with `npx expo install` in the PR
+that introduces it.
 
 ## Handoff to the executing agent
 
