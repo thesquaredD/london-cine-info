@@ -266,6 +266,7 @@ describe("analytics capture", () => {
     expect(properties.distinct_id).toMatch(/^install-\d+$/);
     for (const key of [
       "on_watchlist",
+      "watchlist",
       "email",
       "username",
       "letterboxd",
@@ -277,17 +278,21 @@ describe("analytics capture", () => {
     expect(JSON.stringify(body)).not.toMatch(/reader@example\.com|generation-7/);
   });
 
-  it("drops the watchlist flag that core allows for the website", async () => {
-    // Core's shared allowlist keeps on_watchlist for the website, so the app must remove it.
+  it("drops the watchlist flags that core allows for the website", async () => {
+    // Core's shared allowlist keeps both for the website, so the app must remove them.
     expect(safeAnalyticsProperties({ on_watchlist: true })).toHaveProperty("on_watchlist", true);
+    expect(safeAnalyticsProperties({ watchlist: true })).toHaveProperty("watchlist", true);
     const { consent, client, sent } = harness();
     await consent.load();
     await consent.setEnabled(true);
     for (const event of ["film_opened", "booking_clicked"] as const)
-      client.capture(event, { film_id: "f1", path: "/", on_watchlist: false });
+      client.capture(event, { film_id: "f1", path: "/", on_watchlist: false, watchlist: true });
     await client.flush();
     expect(sent).toHaveLength(2);
-    for (const { body } of sent) expect(body.properties).not.toHaveProperty("on_watchlist");
+    for (const { body } of sent) {
+      expect(body.properties).not.toHaveProperty("on_watchlist");
+      expect(body.properties).not.toHaveProperty("watchlist");
+    }
   });
 
   it("rejects events that are not in core's list", async () => {

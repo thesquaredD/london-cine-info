@@ -94,7 +94,6 @@ function FilmDetail({ film, meta }: { film: Film; meta: DataMeta }) {
     analytics.capture("film_opened", {
       film_id: film.id,
       path: state.path,
-      watchlist: !!state.watchlist,
     });
     // Once per film opened, not again when the watchlist or filters change.
   }, [film.id]);
@@ -285,7 +284,6 @@ function ScreeningLine({
               sold_out: row.soldOut,
               booking_fallback: row.bookingFallback,
               path: state.path,
-              watchlist: !!state.watchlist,
             });
             void openLink(row.bookingUrl);
           }}
