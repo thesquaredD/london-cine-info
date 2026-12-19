@@ -1,0 +1,8 @@
+{
+  "id": "mobile-eas-config",
+  "type": "improved",
+  "title": "Add phone app build profiles and remove unused Android permissions",
+  "body": "Add EAS build profiles for the phone app and stop its Android build from declaring storage, overlay, vibration and biometric permissions it never uses.",
+  "visibility": "internal",
+  "reason": "Build configuration and documentation for the unreleased phone app only (the mobile-app flag stays off); no website code or behaviour changes and nothing is published."
+}
