@@ -1,0 +1,8 @@
+{
+  "id": "play-store-listing",
+  "type": "added",
+  "title": "Draft Google Play listing for the phone app",
+  "body": "Draft store text, Data safety and content rating answers, and a release checklist for the unreleased phone app.",
+  "visibility": "internal",
+  "reason": "Adds docs/play-store-listing.md (drafts for the maintainer to approve) and a script that renders the draft feature graphic outside Git. No website or app code changes; nothing is submitted to Google Play."
+}
