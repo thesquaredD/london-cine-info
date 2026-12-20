@@ -57,8 +57,11 @@ deletion URL finding. Still open in 07B, in this order:
    change if wanted.
 2. Link the maintainer's EAS project (`eas init`), then a first preview build.
 3. Store screenshots and listing text. The icon, adaptive icon, splash and Play Store icon are
-   done (see "App icon and splash" below).
-4. The privacy page update, the Data safety form and reviewer instructions.
+   done (see "App icon and splash" below). Drafts of the listing text, screenshots and feature
+   graphic await the maintainer's approval in [Google Play listing](play-store-listing.md).
+4. The privacy page update is done (#107). The Data safety answers, content rating and reviewer
+   instructions are drafted in [Google Play listing](play-store-listing.md), with the
+   disagreements still to settle in its section 7.
 
 Developer accounts, an EAS
 project and physical test devices are not available yet; the
