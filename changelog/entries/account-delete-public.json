@@ -1,0 +1,9 @@
+{
+  "id": "account-delete-public",
+  "type": "improved",
+  "title": "How to delete your account",
+  "body": "The Account page now explains how to delete your account and what that removes, even before you sign in, and signing in from there brings you back to Delete account. The Privacy page now lists everything the phone app’s optional usage analytics send.",
+  "visibility": "public",
+  "href": "/account#delete",
+  "linkLabel": "See how to delete your account"
+}
