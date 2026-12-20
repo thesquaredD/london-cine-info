@@ -71,7 +71,7 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
           Privacy
         </h2>
         <p class="prose-meta">
-          Last updated 19 December 2026 · Operator Diogo Diogo ·{" "}
+          Last updated 20 December 2026 · Operator Diogo Diogo ·{" "}
           <a href={`mailto:${contact}`}>Contact</a>
         </p>
       </header>
@@ -435,10 +435,26 @@ export function Privacy({ onNavigate }: { onNavigate: (path: string) => void }) 
                   <li>a booking link opened</li>
                   <li>screening details opened</li>
                 </ul>
-                Each event carries the film and cinema involved, the screen it came from and whether
-                you are signed in. It is sent with a random ID that is not linked to your account.
-                The ID is replaced when the app starts, when you sign in or out and when you turn
-                analytics off. Turning it off stops sending at once and drops events not yet sent.
+                Each event carries:
+                <ul>
+                  <li>the film and, for a booking link or screening details, the cinema</li>
+                  <li>
+                    the screen it came from, given as the address of the matching website page
+                  </li>
+                  <li>
+                    for a booking link or screening details, whether the screening was sold out and
+                    whether the link goes to the cinema’s details page because there was no booking
+                    page
+                  </li>
+                  <li>for a switch, whether you chose list or posters</li>
+                  <li>whether you are signed in</li>
+                  <li>that it came from the phone app on a phone, and the app’s version number</li>
+                  <li>whether it came from a released app or a test build</li>
+                  <li>the version of our analytics format and the time of the event</li>
+                </ul>
+                It is sent with a random ID that is not linked to your account. The ID is replaced
+                when the app starts, when you sign in or out and when you turn analytics off.
+                Turning it off stops sending at once and drops events not yet sent.
               </dd>
               <dt>Account requests</dt>
               <dd>

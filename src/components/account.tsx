@@ -9,6 +9,8 @@ import type { CinemasState } from "../lib/cinemas";
 import type { DataMeta } from "@readograph/core/data";
 import { usePreferenceFocus } from "../lib/preference-focus";
 import { PageLink } from "./page-link";
+import { CONTACT_EMAIL } from "@readograph/core/feedback";
+import { rememberSignInReturn, signInReturnFor, takeSignInReturn } from "../lib/sign-in-return";
 function time(stamp: number) {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
@@ -575,6 +577,8 @@ export function AccountPage({
           <form
             onSubmit={(event) => {
               event.preventDefault();
+              // Signing in from the delete section returns there, not to the watchlist.
+              rememberSignInReturn(signInReturnFor(location));
               void account.perform(
                 "signin",
                 async () => {
@@ -646,6 +650,37 @@ export function AccountPage({
           <button aria-haspopup="dialog" disabled={busy || !meta} onClick={onManageCinemas}>
             Manage cinemas
           </button>
+        </PreferenceSection>
+      )}
+      {!account.loading && !account.user && (
+        <PreferenceSection id="delete" title="Delete your account">
+          <p>
+            Sign in above with the link we email you, then choose Delete account here. In the
+            Readograph phone app, sign in with the code from the same email and use Delete account
+            in Account → Profile. It is the same account.
+          </p>
+          <p>Deleting your account removes:</p>
+          <ul>
+            <li>your email address, app username and Letterboxd username</li>
+            <li>your saved screenings and favourite cinemas</li>
+            <li>your imported watchlist, friends and friend requests</li>
+            <li>your email settings and the record of emails sent to you</li>
+            <li>your sign-in sessions on the website and in the app</li>
+          </ul>
+          <p>
+            Usage analytics already collected, delivery records held by our service providers and
+            backups are not deleted automatically. They are kept under their own retention settings,
+            explained in{" "}
+            <PageLink href="/privacy#retention" onNavigate={onNavigate}>
+              How long information stays
+            </PageLink>
+            . You can ask us to erase them.
+          </p>
+          <p>
+            If you cannot sign in, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and
+            tell us the email address your account uses. We may ask for enough information to
+            confirm the account is yours.
+          </p>
         </PreferenceSection>
       )}
       {!account.loading && account.user && (
@@ -736,7 +771,7 @@ export function TokenPage({
             setDone(true);
             if (verify) {
               await onSignedIn();
-              location.assign("/watchlist");
+              location.assign(takeSignInReturn());
             } else setMessage("You are unsubscribed.");
           } catch (error) {
             setMessage(error instanceof Error ? error.message : "Please try again");
