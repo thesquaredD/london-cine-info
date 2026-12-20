@@ -1,0 +1,8 @@
+{
+  "id": "mobile-eas-project",
+  "type": "improved",
+  "title": "Link the phone app to its EAS project",
+  "body": "Build configuration only.",
+  "visibility": "internal",
+  "reason": "Adds the EAS project ID and owner to mobile/app.json so cloud builds can run. Nothing changes for readers of the website or app."
+}

@@ -77,6 +77,12 @@
     ],
     "experiments": {
       "typedRoutes": false
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d4d0e831-160f-4ab5-a439-b9c558c2dd6a"
+      }
+    },
+    "owner": "diodiodiodio"
   }
 }
