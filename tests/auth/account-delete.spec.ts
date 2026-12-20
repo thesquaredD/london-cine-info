@@ -3,6 +3,9 @@ import { test, expect } from "@playwright/test";
 test("signed-out readers can read how to delete an account and sign in back to it", async ({
   page,
 }, info) => {
+  const email = `delete-return-${info.project.name}-${Date.now()}@example.com`;
+  // Keep this test's sign-in request out of the shared per-address limit other specs use.
+  await page.setExtraHTTPHeaders({ "CF-Connecting-IP": email });
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/account#delete");
@@ -25,7 +28,6 @@ test("signed-out readers can read how to delete an account and sign in back to i
   expect(width.scroll, JSON.stringify(width)).toBeLessThanOrEqual(width.client);
   await page.screenshot({ path: info.outputPath(`delete-signed-out-${info.project.name}.png`) });
 
-  const email = `delete-return-${info.project.name}-${Date.now()}@example.com`;
   await guest.getByLabel("Email", { exact: true }).fill(email);
   const sent = page.waitForResponse((response) => response.url().endsWith("/api/auth/request"));
   await guest.getByRole("button", { name: "Send sign-in link" }).click();
