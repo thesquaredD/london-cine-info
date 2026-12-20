@@ -26,6 +26,7 @@
       "blockedPermissions": [
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR",
+        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW",
@@ -41,7 +42,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Readograph uses your location to list the cinemas near you. It is not stored or sent anywhere."
+          "locationWhenInUsePermission": "Readograph uses your location to list the cinemas near you. It is not stored or sent anywhere.",
+          "isIosReducedAccuracyByDefault": true
         }
       ],
       [

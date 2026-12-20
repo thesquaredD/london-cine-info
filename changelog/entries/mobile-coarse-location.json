@@ -1,0 +1,8 @@
+{
+  "id": "mobile-coarse-location",
+  "type": "improved",
+  "title": "The phone app asks only for your approximate location",
+  "body": "Near me and Choose cinemas need only a rough position to list cinemas by distance, so the Android app no longer asks for your precise location. On iPhone, the location prompt starts with approximate location.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}

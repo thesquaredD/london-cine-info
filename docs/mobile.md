@@ -120,8 +120,9 @@ and `@gorhom/bottom-sheet`, found nothing to change:
 - `npx expo install --check` in `mobile/`: "Dependencies are up to date".
 - `npx expo-doctor`: 20/20 checks passed, with no exclusions in `mobile/package.json`.
 - `npm ls react react-native`: one copy of each (React 19.3.0, React Native 0.88.2).
-- `npx expo config --type introspect --json`: Android permissions are coarse and fine
-  location, `INTERNET` and the two storage permissions; `READ_CALENDAR` and
+- `npx expo config --type introspect --json`: Android permissions were coarse and fine
+  location, `INTERNET` and the two storage permissions (fine location has since been blocked;
+  see "Approximate location only" below); `READ_CALENDAR` and
   `WRITE_CALENDAR` stay blocked.
 
 Installed versions at that check, besides the table above: Gesture Handler 3.3.0,
@@ -182,7 +183,8 @@ Checked on 19 December 2026 against the generated native project
 
 | Permission                                                 | Source                                                                  | Result  | Why                                                                                          |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| ACCESS_COARSE_LOCATION, ACCESS_FINE_LOCATION               | `expo-location` plugin and library manifest                             | Kept    | Near me and My cinemas ordering; asked for only when the reader taps Use my location         |
+| ACCESS_COARSE_LOCATION                                     | `expo-location` plugin and library manifest                             | Kept    | Near me and My cinemas ordering; asked for only when the reader taps Use my location         |
+| ACCESS_FINE_LOCATION                                       | `expo-location` plugin and library manifest                             | Blocked | Both reads use balanced accuracy, which approximate location serves (20 December 2026)       |
 | INTERNET                                                   | Prebuild template, `expo-file-system`, `expo-image`                     | Kept    | Catalogue, account API                                                                       |
 | ACCESS_NETWORK_STATE                                       | `expo-image` (Glide) library manifest                                   | Kept    | Normal permission; Glide restarts failed image loads when the network returns                |
 | DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION                   | `androidx.core`                                                         | Kept    | Signature permission private to the app                                                      |
@@ -192,7 +194,7 @@ Checked on 19 December 2026 against the generated native project
 | USE_BIOMETRIC, USE_FINGERPRINT                             | `androidx.biometric` through `expo-secure-store`                        | Blocked | The session is stored without `requireAuthentication`                                        |
 | READ_CALENDAR, WRITE_CALENDAR                              | `expo-calendar`                                                         | Blocked | Already blocked in 04B; the system add-event screen needs no permission                      |
 
-The release APK now requests only coarse and fine location, INTERNET, ACCESS_NETWORK_STATE
+The release APK now requests only coarse location, INTERNET, ACCESS_NETWORK_STATE
 and the androidx signature permission. ACCESS_BACKGROUND_LOCATION, FOREGROUND_SERVICE and
 FOREGROUND_SERVICE_LOCATION are absent: `expo-location` adds them only with
 `isAndroidBackgroundLocationEnabled` or `isAndroidForegroundServiceEnabled`, which the app does
@@ -202,6 +204,27 @@ the merged manifest (`tools:node="remove"`), so Play Console has no foreground-s
 ask about. Remove the plugin if the app ever needs background location. The
 permission dialog offers While using the app, Only this time and Don't allow, with no "all the
 time" choice.
+
+#### Approximate location only
+
+Checked on 20 December 2026. `android.permission.ACCESS_FINE_LOCATION` is in
+`android.blockedPermissions`, so prebuild writes it into the main manifest with
+`tools:node="remove"`, and the manifest merger drops both the `expo-location` plugin's entry and
+the one in its library manifest. The merged release manifest
+(`processReleaseMainManifest`) lists ACCESS_COARSE_LOCATION, INTERNET, ACCESS_NETWORK_STATE and
+the androidx signature permission; before the block it also listed ACCESS_FINE_LOCATION.
+
+- The Android dialog offers only approximate location: no Precise/Approximate choice.
+- `requestForegroundPermissionsAsync` and `getForegroundPermissionsAsync` report `granted` when
+  only coarse location is allowed (`expo-location` takes the status from
+  ACCESS_COARSE_LOCATION; `android.accuracy` is `"coarse"`).
+- Near me and Choose cinemas call `getCurrentPositionAsync` with `Accuracy.Balanced`, which maps
+  to the fused provider's balanced-power priority and works with coarse permission. Neither
+  asks for `Accuracy.High` or above, and the app never calls `getLastKnownPositionAsync`.
+- iOS: the `expo-location` plugin option `isIosReducedAccuracyByDefault` sets
+  `NSLocationDefaultAccuracyReduced`, so the iOS prompt starts on approximate location. The
+  reader can still allow precise location in Settings; the app works either way.
+- Play Data safety: approximate location only, used on the phone and never sent.
 
 Checked in a local release build on the Android 14 emulator after blocking: posters load,
 Share .ics file writes the file and opens the system share sheet with
