@@ -1,0 +1,8 @@
+{
+  "id": "mobile-app-icon",
+  "type": "added",
+  "title": "The phone app has its own icon and start screen",
+  "body": "Readograph appears on your home screen as an empty cinema letter board, and the same board shows while the app opens.",
+  "visibility": "public",
+  "feature": "mobile-app"
+}
